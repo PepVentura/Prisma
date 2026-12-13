@@ -38,6 +38,7 @@ win_margin = 0.5; win_chamfer = 1.5;
 boss_d = 6; pilot_d = 2.2; pilot_depth = 6;          // M2.5 × 6 autorroscantes
 // Cámara y tapa deslizante (D026)
 cam_boss_d = 4.5; cam_pilot_d = 1.6;
+lens_membrane = 0.3;                                 // capa de sacrificio en el agujero del objetivo
 track_h = 12; track_d = 1.6; dovetail = 0.6; slider_l = 16; travel = 14; clear = 0.25; grip_h = 1.0;
 // Retención (v0.2 de la prueba): un resalte en rampa y dos muescas en V separadas el recorrido; tope de un solo sentido al final
 detent = 0.35; det_l = 2; det_w = 4; notch_d = 0.45; notch_x = [1.2, 1.2 + travel]; stop_h = 0.5;
@@ -222,7 +223,10 @@ module capucha() {
         }
         rear_perforation();
         screen_window();
-        on_screen() { translate([cam_x, 1, cam_lz]) rotate([90, 0, 0]) cylinder(d = cam_lens_d, h = wall + 2); guide(); }
+        // agujero del objetivo con una membrana de 0,3 mm en el fondo de la guía: el frente se imprime boca abajo y
+        // el fondo de la guía es un puente; sin membrana el puente acababa en el borde del agujero y se descolgaba.
+        // La membrana se quita después con una cuchilla o una broca de 8 mm girada a mano.
+        on_screen() { translate([cam_x, 1, cam_lz]) rotate([90, 0, 0]) cylinder(d = cam_lens_d, h = 1 + wall - track_d - lens_membrane); guide(); }
         led_slot();
         component("edge_void");
         component("edge_slot");
