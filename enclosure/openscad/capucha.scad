@@ -74,7 +74,7 @@ cam_s0 = glass_z0 + glass_h + cam_gap;
 cam_x = outer_w / 2 - screen_x0;
 cam_lz = cam_s0 + cam_lens_from_bottom;
 // screen_holes: en parametros.scad (posición medida respecto al cristal, D043)
-cam_holes = [for (dx = [-cam_hole_dx / 2, cam_hole_dx / 2], dz = [0, -cam_hole_dz]) [cam_x + dx, cam_lz + dz]];
+cam_holes = [for (dx = [-cam_hole_dx / 2, cam_hole_dx / 2], dz = cam_holes_dz) [cam_x + dx, cam_lz + dz]];
 mic_cx = [outer_w / 2 - mic_spacing / 2, outer_w / 2 + mic_spacing / 2];
 mic_cy = mic_y + mic_d / 2;
 pin_y = pin_z * tan(fa) + pin_n;
@@ -387,6 +387,9 @@ if (pieza == "frente") frente();
 if (pieza == "cuerpo") cuerpo();
 // frente tumbado con la cara vista sobre la cama: (x, n, s) → (x, −s, n)
 if (pieza == "frente_impresion") rotate([90, 0, 0]) rotate([fa, 0, 0]) frente();
+// Prueba de la cámara: el trozo del frente alrededor del objetivo, con la guía de la tapa y los 4 resaltes
+module region_prueba_camara() on_screen() translate([cam_x - 22, -wall - 1, cam_lz - 16]) cube([44, wall + 1 + cam_standoff + 0.5, 36]);
+if (pieza == "prueba_camara") rotate([90, 0, 0]) rotate([fa, 0, 0]) intersection() { frente(); region_prueba_camara(); }
 if (pieza == "cuerpo_impresion") translate([0, 0, outer_h]) rotate([180, 0, 0]) cuerpo();
 if (pieza == "difusor") difusor();
 if (pieza == "prueba_keystone") prueba_keystone();

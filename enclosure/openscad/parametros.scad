@@ -180,7 +180,14 @@ pin_n = 19;     // centro de los pasadores detrás del frontal (y = front_y(z ba
 cam_w = 25; cam_h = 24; cam_t = 9;
 cam_gap = 1;
 cam_lens_d = 8;
-cam_hole_dx = 21; cam_hole_dz = 12.5; cam_lens_from_bottom = 14.5;
+cam_hole_dx = 21; cam_hole_dz = 12.5;
+// D048: la cámara va GIRADA 180° (conector arriba). En la placa (Camera Module rev 1.3 y clónicos OV5647)
+// los taladros están a 2 mm de los bordes y el objetivo a 9,5 mm del borde opuesto al conector. Girada,
+// el objetivo queda a 9,5 mm del borde de abajo, 7,5 mm por debajo de los taladros de arriba y 5 mm por
+// encima de los de abajo. La placa ocupa el mismo sitio que antes y los resaltes no se mueven: solo bajan
+// 5 mm el agujero del objetivo y la guía de la tapa. La imagen se gira 180° por software.
+cam_lens_from_bottom = 9.5;
+cam_holes_dz = [5, 5 - cam_hole_dz];   // taladros respecto al objetivo
 cam_standoff = 5;
 
 // ---------------------------------------------------------------------------
