@@ -1,4 +1,7 @@
 # Changelog
+## v0.10
+- Cámara girada 180° (D048): frente de la capucha **v0.10** con el agujero del objetivo y la guía de la tapa 5 mm más abajo; los resaltes no cambian. Pieza de prueba `prueba_camara_v0_1.stl`. El agujero del objetivo lleva una membrana de sacrificio de 0,3 mm en el fondo de la guía: en la v0.9 el puente se descolgaba alrededor del agujero y la tapa no corría. `comprobar_capucha.py` OK.
+
 ## v0.9.6
 - Mando del silencio **v0.5**: agujero de 1,9 mm y columna de 2,8 mm, elegidos con la prueba (3 muescas).
 

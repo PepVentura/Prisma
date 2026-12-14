@@ -38,6 +38,7 @@ win_margin = 0.5; win_chamfer = 1.5;
 boss_d = 6; pilot_d = 2.2; pilot_depth = 6;          // M2.5 × 6 autorroscantes
 // Cámara y tapa deslizante (D026)
 cam_boss_d = 4.5; cam_pilot_d = 1.6;
+lens_membrane = 0.3;                                 // capa de sacrificio en el agujero del objetivo
 track_h = 12; track_d = 1.6; dovetail = 0.6; slider_l = 16; travel = 14; clear = 0.25; grip_h = 1.0;
 // Retención (v0.2 de la prueba): un resalte en rampa y dos muescas en V separadas el recorrido; tope de un solo sentido al final
 detent = 0.35; det_l = 2; det_w = 4; notch_d = 0.45; notch_x = [1.2, 1.2 + travel]; stop_h = 0.5;
@@ -74,7 +75,7 @@ cam_s0 = glass_z0 + glass_h + cam_gap;
 cam_x = outer_w / 2 - screen_x0;
 cam_lz = cam_s0 + cam_lens_from_bottom;
 // screen_holes: en parametros.scad (posición medida respecto al cristal, D043)
-cam_holes = [for (dx = [-cam_hole_dx / 2, cam_hole_dx / 2], dz = [0, -cam_hole_dz]) [cam_x + dx, cam_lz + dz]];
+cam_holes = [for (dx = [-cam_hole_dx / 2, cam_hole_dx / 2], dz = cam_holes_dz) [cam_x + dx, cam_lz + dz]];
 mic_cx = [outer_w / 2 - mic_spacing / 2, outer_w / 2 + mic_spacing / 2];
 mic_cy = mic_y + mic_d / 2;
 pin_y = pin_z * tan(fa) + pin_n;
@@ -222,7 +223,10 @@ module capucha() {
         }
         rear_perforation();
         screen_window();
-        on_screen() { translate([cam_x, 1, cam_lz]) rotate([90, 0, 0]) cylinder(d = cam_lens_d, h = wall + 2); guide(); }
+        // agujero del objetivo con una membrana de 0,3 mm en el fondo de la guía: el frente se imprime boca abajo y
+        // el fondo de la guía es un puente; sin membrana el puente acababa en el borde del agujero y se descolgaba.
+        // La membrana se quita después con una cuchilla o una broca de 8 mm girada a mano.
+        on_screen() { translate([cam_x, 1, cam_lz]) rotate([90, 0, 0]) cylinder(d = cam_lens_d, h = 1 + wall - track_d - lens_membrane); guide(); }
         led_slot();
         component("edge_void");
         component("edge_slot");
@@ -387,6 +391,9 @@ if (pieza == "frente") frente();
 if (pieza == "cuerpo") cuerpo();
 // frente tumbado con la cara vista sobre la cama: (x, n, s) → (x, −s, n)
 if (pieza == "frente_impresion") rotate([90, 0, 0]) rotate([fa, 0, 0]) frente();
+// Prueba de la cámara: el trozo del frente alrededor del objetivo, con la guía de la tapa y los 4 resaltes
+module region_prueba_camara() on_screen() translate([cam_x - 22, -wall - 1, cam_lz - 16]) cube([44, wall + 1 + cam_standoff + 0.5, 36]);
+if (pieza == "prueba_camara") rotate([90, 0, 0]) rotate([fa, 0, 0]) intersection() { frente(); region_prueba_camara(); }
 if (pieza == "cuerpo_impresion") translate([0, 0, outer_h]) rotate([180, 0, 0]) cuerpo();
 if (pieza == "difusor") difusor();
 if (pieza == "prueba_keystone") prueba_keystone();

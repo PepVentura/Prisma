@@ -106,7 +106,7 @@ Opciones descartadas:
 
 **Espacio:** en v0.5 la cámara cabe en el bisel superior del frontal inclinado; la altura total (262 mm) sale de apilar altavoz, bandeja, pantalla y cámara.
 
-**Montaje:** la placa se atornilla por detrás del frontal (taladros M2 de la cámara) con el objetivo en un agujero de 8 mm. El cable plano baja por detrás de la pantalla hasta el conector CSI de la Pi.
+**Montaje (D048):** la placa se atornilla por detrás del frontal (taladros M2) **girada 180°, con el conector arriba**, y el objetivo en un agujero de 8 mm. Así la placa queda entera por encima de la pantalla; con el conector abajo asomaba 3–4 mm en la ventana. El cable plano sale hacia arriba y se dobla hacia atrás, por encima de la pantalla, hasta el conector CSI de la Pi. La imagen se gira 180° por software (`rpicam-hello --rotation 180`, o en Picamera2 `Transform(hflip=1, vflip=1)`).
 
 **Privacidad (D026): tapa deslizante obligatoria.**
 - Corredera de 16 × 12 mm en una guía en cola de milano rebajada 1,6 mm en el frontal. Queda casi enrasada y no se puede perder.
