@@ -178,16 +178,16 @@ pin_n = 19;     // centro de los pasadores detrás del frontal (y = front_y(z ba
 
 // Cámara (D025): OV5647 sobre la pantalla
 cam_w = 25; cam_h = 24; cam_t = 9;
-cam_gap = 1;
+cam_gap = 4.3;                          // la placa, 4,3 mm por encima del cristal: arriba no cabe más (techo) y la guía de la tapa queda a 2,6 mm de la ventana
 cam_lens_d = 8;
 cam_hole_dx = 21; cam_hole_dz = 12.5;
-// D048: la cámara va GIRADA 180° (conector arriba). En la placa (Camera Module rev 1.3 y clónicos OV5647)
-// los taladros están a 2 mm de los bordes y el objetivo a 9,5 mm del borde opuesto al conector. Girada,
-// el objetivo queda a 9,5 mm del borde de abajo, 7,5 mm por debajo de los taladros de arriba y 5 mm por
-// encima de los de abajo. La placa ocupa el mismo sitio que antes y los resaltes no se mueven: solo bajan
-// 5 mm el agujero del objetivo y la guía de la tapa. La imagen se gira 180° por software.
-cam_lens_from_bottom = 9.5;
-cam_holes_dz = [5, 5 - cam_hole_dz];   // taladros respecto al objetivo
+// D048: la cámara va GIRADA 180° (conector arriba). En la placa de Pep el objetivo está a la altura de la
+// fila de taladros más alejada del conector (así cuadraba en la v0.9, con el conector abajo). Girada, esa fila
+// queda abajo, junto al objetivo, y la otra 12,5 mm por encima. La placa no cabe 12,5 mm más arriba (choca
+// con el techo), así que el objetivo y la guía de la tapa bajan 9,2 mm respecto a la v0.9.
+// La imagen se gira 180° por software.
+cam_lens_from_bottom = 2;              // objetivo a 2 mm del borde de abajo (la fila de taladros)
+cam_holes_dz = [cam_hole_dz, 0];       // taladros respecto al objetivo: una fila 12,5 mm encima, otra a su altura
 cam_standoff = 5;
 
 // ---------------------------------------------------------------------------

@@ -4,7 +4,7 @@
 
 Es la parte de la carcasa que queda por encima de la cubeta acústica (z > 108 mm).
 - **Archivo:** `enclosure/openscad/capucha.scad`.
-- **STL:** en dos piezas (recomendado, D044) `stl/capucha_frente_v0_10.stl` + `stl/capucha_cuerpo_v0_12.stl`, ya orientadas para imprimir; de una pieza, `stl/capucha_v0_13.stl`. **v0.12, definitiva:** hueco del keystone de 14,9 × 16,6 mm (elegido con la prueba) y ReSpeaker confirmado con la placa. El cuerpo v0.11 adapta los botones a los pulsadores de 12 × 12 mm; el v0.10 colocó los micrófonos según la foto con regla de Seeed. El cuerpo v0.9 añade el hueco HDMI del lateral (D045); el frente v0.9, la nueva retención de la tapa de la cámara. Más las piezas sueltas.
+- **STL:** en dos piezas (recomendado, D044) `stl/capucha_frente_v0_11.stl` + `stl/capucha_cuerpo_v0_12.stl`, ya orientadas para imprimir; de una pieza, `stl/capucha_v0_14.stl`. **v0.12, definitiva:** hueco del keystone de 14,9 × 16,6 mm (elegido con la prueba) y ReSpeaker confirmado con la placa. El cuerpo v0.11 adapta los botones a los pulsadores de 12 × 12 mm; el v0.10 colocó los micrófonos según la foto con regla de Seeed. El cuerpo v0.9 añade el hueco HDMI del lateral (D045); el frente v0.9, la nueva retención de la tapa de la cámara. Más las piezas sueltas.
 
 ## División de la carcasa (D027)
 | Pieza | Medidas | Material | Orientación |
@@ -44,7 +44,7 @@ Vuelve al boceto original: frontal inclinado de arriba abajo, aristas redondeada
 | `difusor_led_v0_3.stl` | PETG o PLA transparente | Se pega por dentro con su pestaña |
 | `franja_sup_v0_2.stl` | PETG o PLA transparente | Tramo superior de las franjas (2 iguales). Entra deslizando por abajo, antes de montar la capucha; una gota de pegamento lo fija |
 | `prueba_keystone_v0_2.stl` | PLA negro | Trozo de pared con tres huecos del keystone HDMI (D045), de +0,4, +0,8 y +1,2 mm de holgura (1, 2 y 3 muescas). Prueba el conector antes que el cuerpo |
-| `prueba_camara_v0_1.stl` | PLA negro | Trozo del frente con el agujero del objetivo, la guía de la tapa y los 4 resaltes (D048). El agujero sale tapado por una membrana de 0,3 mm en el fondo de la guía (para que el puente no se descuelgue): ábrela con una cuchilla o una broca de 8 mm girada a mano. Atornilla la cámara girada 180° y comprueba que el objetivo queda centrado antes de reimprimir el frente |
+| `prueba_camara_v0_2.stl` | PLA negro | Trozo del frente con el agujero del objetivo, la guía de la tapa y los 4 resaltes (D048). El agujero sale tapado por una membrana de 0,3 mm en el fondo de la guía (para que el puente no se descuelgue): ábrela con una cuchilla o una broca de 8 mm girada a mano. Atornilla la cámara girada 180° y comprueba que el objetivo queda centrado antes de reimprimir el frente |
 | `tapa_camara_corredera_v0_3.stl` | PLA negro | Muescas en V y extremos achaflanados para el resalte en rampa; pruébala antes con `tapa_camara_prueba_v0_2.stl` |
 
 ## Salida HDMI para el televisor (D045)

@@ -1,4 +1,7 @@
 # Changelog
+## v0.10.1
+- Cámara girada 180°, corregido: la v0.10 bajaba el objetivo 5 mm según el plano oficial, pero en la placa de Pep el objetivo está a la altura de una fila de taladros. Frente **v0.11**: resaltes a la altura del objetivo y 12,5 mm por encima; objetivo y guía 9,2 mm más bajos que en la v0.9 para que la placa no choque con el techo. `prueba_camara_v0_2.stl`.
+
 ## v0.10
 - Cámara girada 180° (D048): frente de la capucha **v0.10** con el agujero del objetivo y la guía de la tapa 5 mm más abajo; los resaltes no cambian. Pieza de prueba `prueba_camara_v0_1.stl`. El agujero del objetivo lleva una membrana de sacrificio de 0,3 mm en el fondo de la guía: en la v0.9 el puente se descolgaba alrededor del agujero y la tapa no corría. `comprobar_capucha.py` OK.
 
