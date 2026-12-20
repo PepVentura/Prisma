@@ -1,4 +1,7 @@
 # Changelog
+## v0.10.2
+- Retrato más fluido (`retrato.js`): 60 fotogramas por segundo en vez de 30; la **mandíbula baja** con la apertura de la boca (malla más fina, 72 subdivisiones), así que al hablar el movimiento es continuo y no solo un fundido; **parpadeo con fundido** (70 ms cierra, 50 ms cerrado, 110 ms abre) y a veces doble; el reposo usa **ruido suave** y cambios de postura cada 4–9 s en vez de senos que se repiten; al hablar asiente un poco con cada sílaba. Zona de la mandíbula deducida de la ventana de la boca y ajustable con `mandibula` en `retrato.json`.
+
 ## v0.10.1
 - Cámara girada 180°, corregido: la v0.10 bajaba el objetivo 5 mm según el plano oficial, pero en la placa de Pep el objetivo está a la altura de una fila de taladros. Frente **v0.11**: resaltes a la altura del objetivo y 12,5 mm por encima; objetivo y guía 9,2 mm más bajos que en la v0.9 para que la placa no choque con el techo. `prueba_camara_v0_2.stl`.
 

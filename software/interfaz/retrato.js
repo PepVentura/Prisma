@@ -2,11 +2,14 @@
 // Lee /retrato/retrato.json (lo crea herramientas/prepara_retrato.py) y dibuja la imagen base con
 // las capas encima (ojos cerrados, bocas, pensativa…). Todas pasan por la misma deformación suave:
 // la cabeza se balancea y se inclina, y los hombros suben y bajan al respirar.
+// Al hablar, la mandíbula también se deforma con la apertura de la boca, así que el movimiento es continuo
+// y no solo un fundido entre imágenes.
 // API común con el avatar 3D: window.avatar.estado(e), .nivel(0..1), .simula(si)
 
 const caja = document.getElementById("lienzo3d");
-const FPS = 30;
-const MALLA = 28;                       // subdivisiones de la imagen base (las capas, menos)
+const FPS = 60;                         // la pantalla va a 60 Hz: a 30 los balanceos lentos dan saltitos
+const MALLA = 72;                       // subdivisiones de la imagen base: finas para que la mandíbula se deforme bien
+const MALLA_CAPA = 16;                  // subdivisiones de las capas (ojos, bocas…)
 const BOCAS = ["boca_a", "boca_e", "boca_o", "boca_i", "boca_u"];
 const EXPRESION = { escucha: "sonrisa", pensando: "piensa", buscando: "piensa", error: "triste" };
 const MINIMO = 1.0;                     // segundos que dura como poco una expresión (pensar suele ser muy breve)
@@ -16,9 +19,16 @@ attribute vec2 aPos; attribute vec2 aUv;
 uniform vec2 uCentro, uEscala, uCaja;           // encuadre: imagen → píxeles de la caja
 uniform vec3 uCabeza; uniform float uCuello, uAng, uRespira;
 uniform vec2 uMueve; uniform float uFijo;            // uFijo = 1: el decorado no se deforma
+uniform vec4 uMandibula; uniform float uAbre;        // (x, labios, mentón, medio ancho) y cuánto baja
 varying vec2 vUv;
 void main() {
   vec2 p = aPos;
+  // Mandíbula: baja lo que hay entre el labio superior y el mentón; el cuello se estira un poco
+  float alto_m = uMandibula.z - uMandibula.y;
+  float mx_ = 1.0 - smoothstep(0.55, 1.0, abs(p.x - uMandibula.x) / uMandibula.w);
+  float my_ = smoothstep(uMandibula.y - alto_m * 0.05, uMandibula.y + alto_m * 0.35, p.y)
+            * (1.0 - smoothstep(uMandibula.z, uMandibula.z + alto_m * 0.7, p.y));
+  p.y += uAbre * mx_ * my_;
   float d = length(p - uCabeza.xy) / uCabeza.z;
   float alto = uCabeza.z * 0.35;
   float w = (1.0 - smoothstep(0.55, 1.0, d)) * (1.0 - smoothstep(uCuello - alto, uCuello + alto * 0.4, p.y));
@@ -87,7 +97,7 @@ export async function inicia(raiz = "/retrato/") {
   const centroF = df ? { ...(df.centro || { x: df.ancho / 2, y: df.alto / 2 }) } : null;
   const capas = {};
   await Promise.all(Object.entries(datos.capas || {}).map(async ([nombre, c]) => {
-    try { capas[nombre] = capa(await carga(raiz + c.archivo), c.x, c.y, c.w, c.h, 6); }
+    try { capas[nombre] = capa(await carga(raiz + c.archivo), c.x, c.y, c.w, c.h, MALLA_CAPA); }
     catch (e) { console.warn(e.message); }
   }));
   const bocas = BOCAS.filter(b => capas[b]);
@@ -96,6 +106,14 @@ export async function inicia(raiz = "/retrato/") {
   const cab = datos.cabeza, cuello = datos.cuello_y;
   const centro = datos.centro || { x: cab.x, y: cab.y + cab.r * 0.55 };
   const sustituyen = Object.keys(datos.capas || {}).filter(n => datos.capas[n].sustituye && capas[n]);
+  // Mandíbula: de retrato.json («mandibula») o deducida de la ventana de la boca (como prepara_retrato.py)
+  const vb = bocas.length ? datos.capas[bocas[0]] : null;
+  const labiosY = vb ? vb.y + vb.h * 0.27 : cab.y + cab.r * 0.3;
+  const mand = Object.assign(vb ? {
+    x: vb.x + vb.w / 2, labios_y: labiosY,
+    menton_y: labiosY + (cuello - labiosY) * 0.63, ancho: vb.w * 0.4,
+  } : { x: cab.x, labios_y: labiosY, menton_y: labiosY + cab.r * 0.25, ancho: cab.r * 0.3 }, datos.mandibula || {});
+  const bajaMax = (mand.menton_y - mand.labios_y) * (mand.baja ?? 0.12);   // px que baja con la boca abierta del todo
   let W = 1, H = 1, esc = 1, escF = 1;
   function ajusta() {
     W = caja.clientWidth; H = caja.clientHeight;
@@ -107,10 +125,24 @@ export async function inicia(raiz = "/retrato/") {
   addEventListener("resize", ajusta); ajusta();
 
   let estado = "reposo", nivelVoz = 0, simulado = false;
-  let proxParpadeo = 2, parpadeo = 0, apertura = 0, visema = bocas[0], proxVisema = 0;
+  let proxParpadeo = 2, parpadeo = -1, apertura = 0, visema = bocas[0], proxVisema = 0;
+  // Postura: cada pocos segundos busca otra posición de reposo y va hacia ella despacio
+  let proxPostura = 3, postura = { ang: 0, x: 0, y: 0 }, pose = { ang: 0, x: 0, y: 0 };
   const desde = {};
   let frase = 1, ang = 0, mx = 0, my = 0, acumulado = 0, ultimo = performance.now();
   const t0 = performance.now();
+
+  // Ruido suave (valor interpolado): movimientos que no se repiten como una suma de senos
+  const azar = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return (s - Math.floor(s)) * 2 - 1; };
+  const ruido = (t, semilla) => {
+    const f = Math.floor(t), u = t - f, k = u * u * (3 - 2 * u);
+    return azar(f + semilla * 57) * (1 - k) + azar(f + 1 + semilla * 57) * k;
+  };
+  const suave = (t, s) => ruido(t * 0.35, s) * 0.7 + ruido(t * 0.9, s + 11) * 0.3;
+  // Parpadeo: cierra en 70 ms, se queda 50 ms y abre en 110 ms
+  const CIERRA = 0.07, CERRADO = 0.05, ABRE = 0.11;
+  const ojos = tp => tp < 0 ? 0 : tp < CIERRA ? tp / CIERRA : tp < CIERRA + CERRADO ? 1
+    : tp < CIERRA + CERRADO + ABRE ? 1 - (tp - CIERRA - CERRADO) / ABRE : 0;
 
   function dibuja(c) {
     if (c.alfa < 0.01) return;
@@ -125,24 +157,39 @@ export async function inicia(raiz = "/retrato/") {
   function bucle(ahora) {
     requestAnimationFrame(bucle);
     acumulado += (ahora - ultimo) / 1000; ultimo = ahora;
-    if (acumulado < 1 / FPS) return;
+    if (acumulado < 0.9 / FPS) return;          // margen: los fotogramas no llegan exactos
     const paso = Math.min(acumulado, 0.2); acumulado = 0;
     const t = (ahora - t0) / 1000;
     const piensa = estado === "pensando" || estado === "buscando";
 
-    // Cabeza: balanceo lento; al escuchar se inclina; al pensar se ladea hacia arriba
-    const angObj = Math.sin(t * 0.45) * 0.012 + Math.sin(t * 1.1) * 0.004 + (estado === "escucha" ? 0.035 : 0) + (piensa ? -0.025 : 0);
-    const habla = estado === "hablando" ? Math.sin(t * 2.1) * 0.006 : 0;   // acompaña la frase
-    ang += (angObj + habla - ang) * Math.min(1, paso * 3);
-    mx += ((Math.sin(t * 0.3) * 0.006) * cab.r - mx) * Math.min(1, paso * 3);
-    my += (((piensa ? -0.02 : 0) + Math.sin(t * 0.7) * 0.003) * cab.r - my) * Math.min(1, paso * 3);
-    const respira = (Math.sin(t * 1.55) * 0.5 + 0.5) * cab.r * 0.012;
+    // Postura de reposo: cambia cada 4–9 s y se va hacia ella despacio
+    proxPostura -= paso;
+    if (proxPostura <= 0) {
+      proxPostura = 4 + Math.random() * 5;
+      postura = { ang: (Math.random() * 2 - 1) * 0.012, x: (Math.random() * 2 - 1) * 0.008, y: (Math.random() * 2 - 1) * 0.005 };
+    }
+    for (const k in pose) pose[k] += (postura[k] - pose[k]) * Math.min(1, paso * 0.8);
+
+    // Cabeza: deriva suave + postura; al escuchar se inclina; al pensar se ladea hacia arriba;
+    // al hablar asiente un poco con cada sílaba
+    const habla = estado === "hablando";
+    const angObj = suave(t, 1) * 0.010 + pose.ang + (estado === "escucha" ? 0.035 : 0) + (piensa ? -0.025 : 0)
+      + (habla ? suave(t * 2.2, 5) * 0.006 : 0);
+    ang += (angObj - ang) * Math.min(1, paso * 3);
+    mx += ((suave(t, 2) * 0.006 + pose.x) * cab.r - mx) * Math.min(1, paso * 3);
+    my += (((piensa ? -0.02 : 0) + suave(t, 3) * 0.003 + pose.y + apertura * 0.004) * cab.r - my) * Math.min(1, paso * 4);
+    const respira = (Math.sin(t * 1.55 + suave(t * 0.2, 4) * 1.5) * 0.5 + 0.5) * cab.r * 0.012;
 
     // Parpadeo (no al pensar si hay imagen «piensa»)
     proxParpadeo -= paso;
-    if (proxParpadeo <= 0) { parpadeo = 1; proxParpadeo = 2.5 + Math.random() * 4; }
-    parpadeo = Math.max(0, parpadeo - paso * 6);
-    if (capas.ojos_cerrados) capas.ojos_cerrados.alfa = (piensa && capas.piensa) ? 0 : (parpadeo > 0.15 ? 1 : 0);
+    if (proxParpadeo <= 0) {
+      parpadeo = 0;
+      // A veces, dos seguidos
+      proxParpadeo = Math.random() < 0.15 ? 0.32 : 2.5 + Math.random() * 4;
+    }
+    if (parpadeo >= 0) parpadeo += paso;
+    if (parpadeo > CIERRA + CERRADO + ABRE) parpadeo = -1;
+    if (capas.ojos_cerrados) capas.ojos_cerrados.alfa = (piensa && capas.piensa) ? 0 : ojos(parpadeo);
 
     // Expresión del estado, con fundido
     for (const n of ["sonrisa", "triste", "piensa"]) if (capas[n]) {
@@ -189,11 +236,14 @@ export async function inicia(raiz = "/retrato/") {
     gl.uniform1f(U("uAng"), ang);
     gl.uniform2f(U("uMueve"), mx, my);
     gl.uniform1f(U("uRespira"), respira);
+    gl.uniform4f(U("uMandibula"), mand.x, mand.labios_y, mand.menton_y, mand.ancho);
+    gl.uniform1f(U("uAbre"), 0);
     if (fondo) {
       gl.uniform1f(U("uFijo"), 1); gl.uniform2f(U("uCentro"), centroF.x, centroF.y); gl.uniform2f(U("uEscala"), escF, escF);
       dibuja(fondo);
       gl.uniform1f(U("uFijo"), 0); gl.uniform2f(U("uCentro"), centro.x, centro.y); gl.uniform2f(U("uEscala"), esc, esc);
     }
+    gl.uniform1f(U("uAbre"), bajaMax * Math.min(1, apertura));
     // Una variante con otra postura (p. ej. «piensa» con la mano) tapa a la base solo cuando ya es opaca
     base.alfa = sustituyen.some(n => capas[n].alfa > 0.99) ? 0 : 1;
     dibuja(base);
@@ -218,7 +268,7 @@ export async function inicia(raiz = "/retrato/") {
     estado(e) { estado = e; },
     nivel(x) { nivelVoz = x; simulado = false; },
     simula(si) { simulado = si; },
-    info: () => ({ estado, apertura, visema, bocas, capas: Object.fromEntries(Object.entries(capas).map(([k, c]) => [k, +c.alfa.toFixed(2)])) }),
+    info: () => ({ estado, apertura, visema, mandibula: mand, bocas, capas: Object.fromEntries(Object.entries(capas).map(([k, c]) => [k, +c.alfa.toFixed(2)])) }),
   };
   window.avatar.simula(true);
   return true;
