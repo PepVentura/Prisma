@@ -9,7 +9,8 @@ pero está viva, y para la Pi 5 es mucho más ligero que un personaje 3D (D041).
   1. `~/.config/prisma/retrato/` — **tu retrato**, preparado con la herramienta de abajo;
   2. si no, `software/interfaz/retrato_muestra/` — la oficial científica de Prisma (imágenes de Pep, 18/10/2026), ya preparada.
 - Si hay **decorado aparte** (`fondo`), la persona se recorta automáticamente y se pone delante; el decorado no se mueve.
-- La imagen base se deforma con una malla: la cabeza se balancea e inclina alrededor del cuello y los hombros suben y bajan al respirar. Las capas (recortes pequeños con bordes difuminados) siguen la misma deformación, así que encajan siempre.
+- La imagen base se deforma con una malla: la cabeza se balancea e inclina alrededor del cuello y los hombros suben y bajan al respirar. Al hablar, la **mandíbula baja** con la apertura de la boca, así que el movimiento es continuo y no solo un fundido entre imágenes.
+- Se dibuja a **60 fotogramas por segundo**, como la pantalla. En reposo se mueve con ruido suave y cambia de postura cada 4–9 s, para que no se note un patrón; el parpadeo se funde en ≈0,2 s y a veces es doble. Las capas (recortes pequeños con bordes difuminados) siguen la misma deformación, así que encajan siempre.
 - Si no hay WebGL o falla algo, se queda la cara simple. Nada se rompe.
 - El borde del retrato y un brillo abajo toman el color del estado, como el marco y las franjas LED.
 
@@ -60,6 +61,11 @@ Si hay `fondo` necesita rembg (`pip install "rembg[cpu]" --break-system-packages
 Si no hay `ojos_cerrados` (que sirve para situar la boca), indica la zona de la boca a mano: `--boca X,Y,ANCHO,ALTO` en píxeles de la imagen base. Igual con `--ojos` si al cerrar los ojos el generador cambió también la sonrisa.
 Alinea cada variante con la base, detecta qué zona cambia, iguala el color y recorta solo esa zona. Si el generador movió o retocó algo más, se ignora. Crea `~/.config/prisma/retrato/` con `retrato.json`; recarga la pantalla (`F5`).
 En `retrato.json` se pueden ajustar a mano `cabeza` (centro y radio de lo que se balancea), `cuello_y`, `centro` (encuadre), `zoom` y `fondo.centro` (qué parte del decorado se ve).
+La mandíbula se deduce de la ventana de la boca. Si baja de más o mueve lo que no debe, añade en `retrato.json`:
+```json
+"mandibula": {"x": 707, "labios_y": 334, "menton_y": 403, "ancho": 84, "baja": 0.12}
+```
+`x` es el centro de la boca, `labios_y` la línea entre los labios, `menton_y` el borde del mentón, `ancho` la mitad de la anchura que se mueve (px de la imagen base) y `baja` la fracción de labios → mentón que baja con la boca abierta del todo. `window.avatar.info()` en la consola muestra los valores que usa.
 
 ## Alternativa 3D (VRM)
 Sigue disponible el motor 3D (`avatar.js`, Three.js + three-vrm incluidos): si copias un personaje VRM a `~/.config/prisma/avatar.vrm` y no hay retrato propio, se usa ese.
