@@ -22,6 +22,44 @@ RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "interfaz")
 asistente = Asistente()
 RETRATO_PROPIO = os.path.expanduser("~/.config/prisma/retrato")
 RETRATO_MUESTRA = os.path.join(RAIZ, "retrato_muestra")
+RETRATOS = os.path.expanduser("~/.config/prisma/retratos")          # uno por persona: retratos/<nombre>/
+RETRATO_ACTIVO = os.path.expanduser("~/.config/prisma/retrato_activo")
+_retrato = {"activo": None}
+
+
+def carpetas_retrato():
+    """Retratos disponibles, en orden: el propio de siempre, los de cada persona y el de muestra."""
+    c = {}
+    if os.path.isfile(os.path.join(RETRATO_PROPIO, "retrato.json")):
+        c["propio"] = RETRATO_PROPIO
+    if os.path.isdir(RETRATOS):
+        for n in sorted(os.listdir(RETRATOS)):
+            if re.fullmatch(r"[\w-]+", n) and n not in ("propio", "muestra") \
+                    and os.path.isfile(os.path.join(RETRATOS, n, "retrato.json")):
+                c[n] = os.path.join(RETRATOS, n)
+    c["muestra"] = RETRATO_MUESTRA
+    return c
+
+
+def retrato_activo():
+    c = carpetas_retrato()
+    if _retrato["activo"] is None and os.path.isfile(RETRATO_ACTIVO):
+        with open(RETRATO_ACTIVO) as f:
+            _retrato["activo"] = f.read().strip()
+    if _retrato["activo"] not in c:
+        _retrato["activo"] = next(iter(c))          # el propio si lo hay; si no, el primero
+    return _retrato["activo"]
+
+
+def elige_retrato(nombre):
+    """Pone otro retrato en pantalla (la interfaz lo ve en ≤2 s). Lo usará también el reconocimiento de voz."""
+    if nombre not in carpetas_retrato():
+        return False
+    _retrato["activo"] = nombre
+    os.makedirs(os.path.dirname(RETRATO_ACTIVO), exist_ok=True)
+    with open(RETRATO_ACTIVO, "w") as f:
+        f.write(nombre)
+    return True
 
 
 # Lo que suena en Spotify Connect (lo cuenta librespot en cada evento)
@@ -85,8 +123,8 @@ def comprueba_casa():
 
 
 def tipo_avatar():
-    """Retrato animado propio > personaje 3D propio > retrato de muestra."""
-    if os.path.isfile(os.path.join(RETRATO_PROPIO, "retrato.json")):
+    """Retrato animado propio (o de cada persona) > personaje 3D propio > retrato de muestra."""
+    if len(carpetas_retrato()) > 1:
         return "retrato"
     if os.path.isfile(os.path.expanduser("~/.config/prisma/avatar.vrm")):
         return "vrm"
@@ -197,8 +235,15 @@ class Manejador(BaseHTTPRequestHandler):
             return self._avatar()
         if self.path == "/api/avatar":
             return self._json({"tipo": tipo_avatar()})
+        if self.path == "/api/retratos":
+            return self._json({"lista": list(carpetas_retrato()), "activo": retrato_activo()})
         if self.path.startswith("/retrato/"):
-            return self._retrato(self.path[len("/retrato/"):].split("?")[0])
+            return self._retrato(retrato_activo(), self.path[len("/retrato/"):].split("?")[0])
+        if self.path.startswith("/retratos/"):
+            partes = self.path[len("/retratos/"):].split("?")[0].split("/", 1)
+            if len(partes) == 2:
+                return self._retrato(urllib.parse.unquote(partes[0]), partes[1])
+            return self.send_error(404)
         ruta = "index.html" if self.path in ("/", "") else self.path.lstrip("/").split("?")[0]
         fichero = os.path.realpath(os.path.join(RAIZ, ruta))
         if not fichero.startswith(os.path.realpath(RAIZ)) or not os.path.isfile(fichero):
@@ -212,8 +257,10 @@ class Manejador(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(cuerpo)
 
-    def _retrato(self, nombre):
-        carpeta = RETRATO_PROPIO if os.path.isfile(os.path.join(RETRATO_PROPIO, "retrato.json")) else RETRATO_MUESTRA
+    def _retrato(self, retrato, nombre):
+        carpeta = carpetas_retrato().get(retrato)
+        if not carpeta:
+            return self.send_error(404)
         f = os.path.realpath(os.path.join(carpeta, nombre))
         if not f.startswith(os.path.realpath(carpeta) + os.sep) or not os.path.isfile(f):
             return self.send_error(404)
@@ -358,6 +405,10 @@ class Manejador(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
+        if self.path == "/api/retrato":
+            d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            ok = elige_retrato(str(d.get("nombre", "")))
+            return self._json({"ok": ok, "activo": retrato_activo(), "lista": list(carpetas_retrato())})
         if self.path == "/api/local/estado":
             d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             local.informa(d.get("medio"), d.get("sonando"))

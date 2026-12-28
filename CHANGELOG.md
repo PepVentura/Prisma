@@ -1,4 +1,7 @@
 # Changelog
+## v0.10.3
+- **Varios retratos**, uno por persona: carpetas `~/.config/prisma/retratos/<nombre>/` (preparadas con `prepara_retrato.py`), además del propio y el de muestra. El servidor guarda cuál está activo (`GET /api/retratos`, `POST /api/retrato {"nombre"}`; `elige_retrato()` para el futuro reconocimiento de voz) y la pantalla lo cambia con un fundido de 0,7 s. Para probar: doble toque sobre el retrato o `avatar.cambia("nombre")` en la consola.
+
 ## v0.10.2
 - Retrato más fluido (`retrato.js`): 60 fotogramas por segundo en vez de 30; la **mandíbula baja** con la apertura de la boca (malla más fina, 72 subdivisiones), así que al hablar el movimiento es continuo y no solo un fundido; **parpadeo con fundido** (70 ms cierra, 50 ms cerrado, 110 ms abre) y a veces doble; el reposo usa **ruido suave** y cambios de postura cada 4–9 s en vez de senos que se repiten; al hablar asiente un poco con cada sílaba. Zona de la mandíbula deducida de la ventana de la boca y ajustable con `mandibula` en `retrato.json`.
 

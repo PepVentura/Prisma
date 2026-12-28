@@ -67,5 +67,16 @@ La mandíbula se deduce de la ventana de la boca. Si baja de más o mueve lo que
 ```
 `x` es el centro de la boca, `labios_y` la línea entre los labios, `menton_y` el borde del mentón, `ancho` la mitad de la anchura que se mueve (px de la imagen base) y `baja` la fracción de labios → mentón que baja con la boca abierta del todo. `window.avatar.info()` en la consola muestra los valores que usa.
 
+## Varios retratos (uno por persona)
+Cada persona puede tener su retrato en `~/.config/prisma/retratos/<nombre>/`, preparado igual que arriba:
+```bash
+python3 ~/prisma/software/herramientas/prepara_retrato.py ~/retrato_gemma ~/.config/prisma/retratos/gemma
+```
+- Disponibles, en este orden: `propio` (`~/.config/prisma/retrato/`, si existe), los de `retratos/` y `muestra`.
+- El servidor recuerda cuál está activo (`~/.config/prisma/retrato_activo`) y la pantalla lo comprueba cada 2 s; al cambiar, el nuevo aparece con un fundido de 0,7 s y sigue en el mismo estado (hablando, pensando…).
+- **Para probar:** doble toque sobre el retrato pasa al siguiente; en la consola del navegador, `avatar.lista()` y `avatar.cambia("gemma")`; desde otro programa, `curl -X POST -d '{"nombre":"gemma"}' http://127.0.0.1:8080/api/retrato`.
+- **Con el reconocimiento de voz** (pendiente): al identificar quién habla, el núcleo llamará a `elige_retrato(nombre)`; si no reconoce la voz, se queda el que haya.
+- Los retratos de personas reales o con personajes de series se quedan **solo en la Pi**, fuera del repositorio.
+
 ## Alternativa 3D (VRM)
 Sigue disponible el motor 3D (`avatar.js`, Three.js + three-vrm incluidos): si copias un personaje VRM a `~/.config/prisma/avatar.vrm` y no hay retrato propio, se usa ese.
