@@ -1,4 +1,7 @@
 # Changelog
+## v0.10.5
+- Documentación del KABD-250 con la serigrafía real: J8 alimentación, J10 altavoces (se usa LOUT), J9 entrada (JST PH 2,0 mm de 5 pines: RIN, AGND, LIN, NC, NC). **La placa no trae cable de entrada de audio**: se hace con un JST PH de 5 pines y un jack de 3,5 mm (añadido a la lista de material). Altavoz y radiador con M3 × 12 (el marco mide 6 mm y la junta 2 mm).
+
 ## v0.10.4
 - **Mirada:** con las variantes `ojos_derecha` y `ojos_izquierda`, en reposo y al hablar aparta la vista a un lado cada 3–9 s durante 0,6–1,6 s (y a veces parpadea al volver). Van en la misma ventana que los ojos cerrados.
 - `prepara_retrato.py`: omite las variantes con otra proporción que la base (salen de otra imagen; antes se estiraban), `--sin-fondo` si el recorte de la persona sale mal, y tapa los huecos pequeños del recorte (entre rizos) para que no se vea el fondo aparte a través de ellos. Alinea cada zona de ojos por separado (con OpenCV, también si el generador dibujó las gafas algo más grandes o giradas).
