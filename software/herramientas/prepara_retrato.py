@@ -4,6 +4,7 @@
 Pon en una carpeta las imágenes con estos nombres (PNG o JPG; solo «base» es obligatoria):
     base            ojos abiertos, boca cerrada, expresión neutra
     ojos_cerrados   igual pero con los ojos cerrados
+    ojos_derecha, ojos_izquierda   mirando a un lado (de vez en cuando aparta la mirada)
     boca_a, boca_e, boca_o, boca_i, boca_u      la boca diciendo esa vocal
     piensa          mirando arriba, pensativa
     sonrisa         sonrisa amplia (al escuchar)
@@ -12,13 +13,16 @@ Pon en una carpeta las imágenes con estos nombres (PNG o JPG; solo «base» es 
 
     python3 prepara_retrato.py ~/retrato_nuevo            # crea ~/.config/prisma/retrato/
     python3 prepara_retrato.py ~/retrato_nuevo --salida OTRA_CARPETA
+    … --ojos X,Y,AN,AL --boca X,Y,AN,AL   zonas a mano si el generador redibujó mucho (pelo rizado…)
+    … --sin-fondo                         si el recorte de la persona sale mal
 
 Para cada variante: la alinea con la base, localiza qué zona cambia (ojos, boca…), iguala el color
 y recorta solo esa zona con bordes difuminados. Así el resto de la imagen es siempre la base y no
 parpadea aunque el generador haya cambiado detalles mínimos. Escribe retrato.json con las capas y
 una estimación de la cabeza y el cuello (para el balanceo); se pueden corregir a mano en el JSON.
 Si una variante cambia mucho (otra postura, una mano…), se usa entera y se funde con la base.
-Necesita numpy y Pillow (en Raspberry Pi OS: sudo apt install python3-numpy python3-pil) y, si hay
+Necesita numpy y Pillow (en Raspberry Pi OS: sudo apt install python3-numpy python3-pil); con OpenCV
+(sudo apt install python3-opencv) alinea mejor los ojos y las gafas. Si hay
 fondo aparte, rembg para recortar a la persona (pip install "rembg[cpu]" --break-system-packages;
 la primera vez descarga un modelo de 180 MB).
 """
@@ -26,7 +30,7 @@ import argparse, json, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-VARIANTES = ["ojos_cerrados", "boca_a", "boca_e", "boca_o", "boca_i", "boca_u", "piensa", "sonrisa", "triste"]
+VARIANTES = ["ojos_cerrados", "ojos_derecha", "ojos_izquierda", "boca_a", "boca_e", "boca_o", "boca_i", "boca_u", "piensa", "sonrisa", "triste"]
 MAX_LADO = 1400          # la pantalla muestra el avatar a ≈410×510: no hace falta más resolución
 
 
@@ -126,13 +130,46 @@ def recorta(base, var, r):
     return Image.fromarray(rgba, "RGBA")
 
 
+def ajusta_zona(base, var, r, m):
+    """Alinea la variante con la base en una zona con una transformación afín (también corrige gafas
+    dibujadas un poco más grandes o giradas). Necesita OpenCV; sin él, o si no converge, None."""
+    try:
+        import cv2
+    except ImportError:
+        return None
+    y0, x0, y1, x1 = r
+    gb = cv2.GaussianBlur(gris(base.astype(np.float32)).astype(np.float32), (0, 0), 2)
+    gv = cv2.GaussianBlur(gris(var).astype(np.float32), (0, 0), 2)
+    zona = np.zeros(gb.shape, np.uint8)
+    zona[y0:y1, x0:x1] = 255
+    M = np.eye(2, 3, dtype=np.float32)
+    try:
+        cc, M = cv2.findTransformECC(gb, gv, M, cv2.MOTION_AFFINE,
+                                     (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 200, 1e-6), zona, 5)
+    except cv2.error:
+        return None
+    lin = M[:, :2]
+    if cc < 0.8 or np.abs(lin - np.eye(2)).max() > 0.12 or np.abs(M[:, 2]).max() > m * 2:
+        return None
+    return cv2.warpAffine(var, M, (var.shape[1], var.shape[0]), flags=cv2.INTER_LINEAR + cv2.WARP_INVERSE_MAP,
+                          borderMode=cv2.BORDER_REPLICATE)
+
+
 def recortador():
     try:
         from rembg import new_session, remove
     except ImportError:
         sys.exit('Para usar un fondo aparte hace falta rembg:  pip install "rembg[cpu]" --break-system-packages')
     sesion = new_session("isnet-general-use")
-    return lambda img: np.asarray(remove(img, session=sesion, only_mask=True).convert("L")).astype(np.float32) / 255
+
+    def mascara(img):
+        m = remove(img, session=sesion, only_mask=True).convert("L")
+        # Tapa los huecos pequeños (entre rizos, bajo la barbilla…): si no, a través de ellos se ve el
+        # fondo aparte, que casi nunca coincide con lo que había detrás en la base
+        t = max(5, round(max(img.size) / 90)) | 1
+        cerrada = m.filter(ImageFilter.MaxFilter(t)).filter(ImageFilter.MinFilter(t))
+        return np.maximum(np.asarray(m), np.asarray(cerrada)).astype(np.float32) / 255
+    return mascara
 
 
 def main():
@@ -140,6 +177,8 @@ def main():
     ap.add_argument("carpeta")
     ap.add_argument("--salida", default=os.path.expanduser("~/.config/prisma/retrato"))
     ap.add_argument("--boca", metavar="X,Y,AN,AL", help="zona de la boca en la imagen base (si no hay ojos_cerrados para situarla)")
+    ap.add_argument("--sin-fondo", action="store_true",
+                    help="no usar «fondo» aunque esté (si el recorte sale mal: pelo rizado, objetos en la mano…)")
     ap.add_argument("--ojos", metavar="X,Y,AN,AL", help="zona de los ojos (si el generador cambió también la sonrisa al cerrarlos)")
     a = ap.parse_args()
 
@@ -158,7 +197,7 @@ def main():
         with open(fj) as f:
             anterior = json.load(f)
 
-    fondo = abre(a.carpeta, "fondo")
+    fondo = None if a.sin_fondo else abre(a.carpeta, "fondo")
     mascara = recortador() if fondo else None
     if fondo:
         e = min(1.0, MAX_LADO / max(fondo.size))
@@ -179,6 +218,11 @@ def main():
         if v is None:
             continue
         if v.size != base.size:
+            # Otro tamaño suele querer decir que el generador partió de otra imagen: estirarla no sirve
+            if abs(v.width / v.height - W / H) > 0.02:
+                print(f"  {n}: OMITIDA, mide {v.width}×{v.height} y la base {W}×{H} (otra proporción). "
+                      "Genérala a partir de esta misma base.")
+                continue
             v = v.resize(base.size, Image.LANCZOS)
         nv = np.asarray(v).astype(np.float32)
         dy, dx = desplazamiento(nb.astype(np.float32), nv)
@@ -204,7 +248,13 @@ def main():
             print(f"  {n}: no se aprecia ningún cambio respecto a la base; se omite")
             continue
         y0, x0, y1, x1 = r
-        if (y1 - y0) * (x1 - x0) > 0.1 * W * H and not n.startswith("boca_") and not (n == "ojos_cerrados" and a.ojos):
+        mirada = n in ("ojos_derecha", "ojos_izquierda")
+        if mirada and conocidas:
+            # Los ojos que miran a un lado van en la misma ventana que los cerrados (a veces el generador
+            # retoca también la sonrisa, y eso no debe agrandar la zona)
+            r = y0, x0, y1, x1 = conocidas[0]
+        if (y1 - y0) * (x1 - x0) > 0.1 * W * H and not n.startswith("boca_") and not mirada \
+                and not (n == "ojos_cerrados" and a.ojos):
             # Cambia la postura: la variante entera (recortada si hay fondo) sustituye a la base con un fundido
             img = Image.fromarray(np.clip(nv, 0, 255).astype(np.uint8))
             al = mascara(img) if mascara else np.ones((H, W), np.float32)
@@ -215,6 +265,18 @@ def main():
             capas[n] = {"archivo": n + ".png", "x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0, "sustituye": True}
             print(f"  {n}: cambia la postura; se usa entera ({x1 - x0}×{y1 - y0}) con fundido")
             continue
+        # Ajuste fino en la zona de los ojos: el generador a veces los dibuja (o las gafas) unos píxeles más allá
+        m = max(16, (y1 - y0) // 3)
+        ry0, rx0, ry1, rx1 = max(0, y0 - m), max(0, x0 - m), min(H, y1 + m), min(W, x1 + m)
+        if n.startswith("ojos_"):                 # en las bocas, abrirla engaña a la alineación
+            afin = ajusta_zona(nb, nv, (ry0, rx0, ry1, rx1), m)
+            if afin is not None:
+                nv = afin
+            else:
+                ly, lx = desplazamiento(nb[ry0:ry1, rx0:rx1].astype(np.float32), nv[ry0:ry1, rx0:rx1])
+                if 0 < max(abs(ly), abs(lx)) <= m:
+                    nv = mueve(nv, ly, lx)
+                    dy, dx = dy + ly, dx + lx
         recorta(nb, nv, r).save(os.path.join(a.salida, n + ".png"))
         capas[n] = {"archivo": n + ".png", "x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0}
         if n == "ojos_cerrados":

@@ -30,7 +30,8 @@
 | Mecánica | Tornillos M2 × 5 autorroscantes (cámara) | 4 | Necesario | Comprar ahora |
 | Mecánica | Tornillos M3 avellanados + insertos M3 (capucha) | 2 | Necesario | Comprar ahora |
 | Filamento | PETG o PLA transparente (difusor de la barra y franjas, D033) | poco | Necesario | Comprar ahora |
-| Mecánica | Insertos M3 de latón + tornillos M3 × 8 (altavoz, radiador y rebordes) | 16 | Necesario | Comprar ahora |
+| Mecánica | Insertos M3 de latón + tornillos M3 × 8 (rebordes) y M3 × 12 (altavoz y radiador: marco de 6 mm + junta de 2 mm) | 8 + 8 | Necesario | Comprar ahora |
+| Cableado | Cable JST PH 2,0 mm de 5 pines con un extremo suelto + cable con jack macho de 3,5 mm estéreo (DAC → J9 del KABD-250) | 1 | Necesario | Comprar ahora |
 | Acústica | Junta de espuma de 2 mm (marcos de altavoz y radiador) | 1 | Necesario | Comprar ahora |
 | Filamento | TPU (4 patas) | poco | Necesario | Al imprimir |
 | Electrónica | Pulsadores táctiles 12 × 12 mm (cuerpo 11 × 11 × 2,6, 6 mm con botón; volumen −/+, encendido) | 3 | Tengo | — |

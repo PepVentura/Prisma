@@ -1,4 +1,14 @@
 # Changelog
+## v0.10.5
+- Documentación del KABD-250 con la serigrafía real: J8 alimentación, J10 altavoces (se usa LOUT), J9 entrada (JST PH 2,0 mm de 5 pines: RIN, AGND, LIN, NC, NC). **La placa no trae cable de entrada de audio**: se hace con un JST PH de 5 pines y un jack de 3,5 mm (añadido a la lista de material). Altavoz y radiador con M3 × 12 (el marco mide 6 mm y la junta 2 mm).
+
+## v0.10.4
+- **Mirada:** con las variantes `ojos_derecha` y `ojos_izquierda`, en reposo y al hablar aparta la vista a un lado cada 3–9 s durante 0,6–1,6 s (y a veces parpadea al volver). Van en la misma ventana que los ojos cerrados.
+- `prepara_retrato.py`: omite las variantes con otra proporción que la base (salen de otra imagen; antes se estiraban), `--sin-fondo` si el recorte de la persona sale mal, y tapa los huecos pequeños del recorte (entre rizos) para que no se vea el fondo aparte a través de ellos. Alinea cada zona de ojos por separado (con OpenCV, también si el generador dibujó las gafas algo más grandes o giradas).
+
+## v0.10.3
+- **Varios retratos**, uno por persona: carpetas `~/.config/prisma/retratos/<nombre>/` (preparadas con `prepara_retrato.py`), además del propio y el de muestra. El servidor guarda cuál está activo (`GET /api/retratos`, `POST /api/retrato {"nombre"}`; `elige_retrato()` para el futuro reconocimiento de voz) y la pantalla lo cambia con un fundido de 0,7 s. Para probar: doble toque sobre el retrato o `avatar.cambia("nombre")` en la consola.
+
 ## v0.10.2
 - Retrato más fluido (`retrato.js`): 60 fotogramas por segundo en vez de 30; la **mandíbula baja** con la apertura de la boca (malla más fina, 72 subdivisiones), así que al hablar el movimiento es continuo y no solo un fundido; **parpadeo con fundido** (70 ms cierra, 50 ms cerrado, 110 ms abre) y a veces doble; el reposo usa **ruido suave** y cambios de postura cada 4–9 s en vez de senos que se repiten; al hablar asiente un poco con cada sílaba. Zona de la mandíbula deducida de la ventana de la boca y ajustable con `mandibula` en `retrato.json`.
 

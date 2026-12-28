@@ -46,6 +46,7 @@ Sobre la imagen elegida, pide cambios pequeños **sin cambiar nada más** («kee
 | `boca_e` | same image, mouth saying "e", lips stretched |
 | `boca_o` | same image, mouth round saying "o" |
 | `piensa` | same image, eyes looking up to the side, thoughtful |
+| `ojos_derecha` / `ojos_izquierda` *(opcional)* | same image, eyes looking to the right / to the left, head still |
 | `sonrisa` *(opcional)* | same image, warm open smile |
 | `triste` *(opcional)* | same image, slightly worried expression |
 
@@ -58,6 +59,8 @@ Copia las imágenes con esos nombres a una carpeta (p. ej. `~/retrato_nuevo/base
 python3 ~/prisma/software/herramientas/prepara_retrato.py ~/retrato_nuevo
 ```
 Si hay `fondo` necesita rembg (`pip install "rembg[cpu]" --break-system-packages`; descarga un modelo de 180 MB la primera vez y tarda ≈1 min en la Pi). También me puedes pasar las imágenes y te las preparo.
+Todas las variantes deben salir **de la misma base** y con su tamaño: si una tiene otra proporción, se omite (el generador partió de otra imagen y la cara no coincidiría).
+Si el generador redibuja mucho (pelo rizado), las zonas automáticas salen enormes: indícalas a mano con `--ojos` y `--boca`. Si el recorte de la persona sobre el `fondo` sale mal (rizos, un objeto en la mano), usa `--sin-fondo`: el decorado se queda pegado a la imagen y solo se balancea lo que está cerca de la cabeza.
 Si no hay `ojos_cerrados` (que sirve para situar la boca), indica la zona de la boca a mano: `--boca X,Y,ANCHO,ALTO` en píxeles de la imagen base. Igual con `--ojos` si al cerrar los ojos el generador cambió también la sonrisa.
 Alinea cada variante con la base, detecta qué zona cambia, iguala el color y recorta solo esa zona. Si el generador movió o retocó algo más, se ignora. Crea `~/.config/prisma/retrato/` con `retrato.json`; recarga la pantalla (`F5`).
 En `retrato.json` se pueden ajustar a mano `cabeza` (centro y radio de lo que se balancea), `cuello_y`, `centro` (encuadre), `zoom` y `fondo.centro` (qué parte del decorado se ve).
@@ -66,6 +69,17 @@ La mandíbula se deduce de la ventana de la boca. Si baja de más o mueve lo que
 "mandibula": {"x": 707, "labios_y": 334, "menton_y": 403, "ancho": 84, "baja": 0.12}
 ```
 `x` es el centro de la boca, `labios_y` la línea entre los labios, `menton_y` el borde del mentón, `ancho` la mitad de la anchura que se mueve (px de la imagen base) y `baja` la fracción de labios → mentón que baja con la boca abierta del todo. `window.avatar.info()` en la consola muestra los valores que usa.
+
+## Varios retratos (uno por persona)
+Cada persona puede tener su retrato en `~/.config/prisma/retratos/<nombre>/`, preparado igual que arriba:
+```bash
+python3 ~/prisma/software/herramientas/prepara_retrato.py ~/retrato_gemma ~/.config/prisma/retratos/gemma
+```
+- Disponibles, en este orden: `propio` (`~/.config/prisma/retrato/`, si existe), los de `retratos/` y `muestra`.
+- El servidor recuerda cuál está activo (`~/.config/prisma/retrato_activo`) y la pantalla lo comprueba cada 2 s; al cambiar, el nuevo aparece con un fundido de 0,7 s y sigue en el mismo estado (hablando, pensando…).
+- **Para probar:** doble toque sobre el retrato pasa al siguiente; en la consola del navegador, `avatar.lista()` y `avatar.cambia("gemma")`; desde otro programa, `curl -X POST -d '{"nombre":"gemma"}' http://127.0.0.1:8080/api/retrato`.
+- **Con el reconocimiento de voz** (pendiente): al identificar quién habla, el núcleo llamará a `elige_retrato(nombre)`; si no reconoce la voz, se queda el que haya.
+- Los retratos de personas reales o con personajes de series se quedan **solo en la Pi**, fuera del repositorio.
 
 ## Alternativa 3D (VRM)
 Sigue disponible el motor 3D (`avatar.js`, Three.js + three-vrm incluidos): si copias un personaje VRM a `~/.config/prisma/avatar.vrm` y no hay retrato propio, se usa ese.

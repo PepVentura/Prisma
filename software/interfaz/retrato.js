@@ -4,7 +4,10 @@
 // la cabeza se balancea y se inclina, y los hombros suben y bajan al respirar.
 // Al hablar, la mandíbula también se deforma con la apertura de la boca, así que el movimiento es continuo
 // y no solo un fundido entre imágenes.
+// Puede haber varios retratos (uno por persona): el servidor dice cuál está activo y, al cambiar,
+// el nuevo aparece con un fundido sobre el anterior.
 // API común con el avatar 3D: window.avatar.estado(e), .nivel(0..1), .simula(si)
+// Además: window.avatar.cambia(nombre), .lista(), .actual()
 
 const caja = document.getElementById("lienzo3d");
 const FPS = 60;                         // la pantalla va a 60 Hz: a 30 los balanceos lentos dan saltitos
@@ -13,6 +16,7 @@ const MALLA_CAPA = 16;                  // subdivisiones de las capas (ojos, boc
 const BOCAS = ["boca_a", "boca_e", "boca_o", "boca_i", "boca_u"];
 const EXPRESION = { escucha: "sonrisa", pensando: "piensa", buscando: "piensa", error: "triste" };
 const MINIMO = 1.0;                     // segundos que dura como poco una expresión (pensar suele ser muy breve)
+const FUNDIDO = 700;                    // ms del fundido al cambiar de retrato
 
 const VS = `
 attribute vec2 aPos; attribute vec2 aUv;
@@ -53,12 +57,13 @@ function carga(src) {
   return new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => mal(new Error("No carga " + src)); i.src = src; });
 }
 
-export async function inicia(raiz = "/retrato/") {
+// Un retrato: su lienzo, su bucle y su API. «para()» lo detiene y libera la GPU.
+async function crea(raiz) {
   const datos = await (await fetch(raiz + "retrato.json", { cache: "no-store" })).json();
   const lienzo = document.createElement("canvas");
   const gl = lienzo.getContext("webgl", { alpha: true, premultipliedAlpha: false, antialias: false });
   if (!gl) throw new Error("Sin WebGL");
-  caja.appendChild(lienzo);
+  let vivo = true;
 
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o);
     if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -101,7 +106,7 @@ export async function inicia(raiz = "/retrato/") {
     catch (e) { console.warn(e.message); }
   }));
   const bocas = BOCAS.filter(b => capas[b]);
-  const orden = ["sonrisa", "triste", "piensa", "ojos_cerrados", ...BOCAS].filter(n => capas[n]);
+  const orden = ["sonrisa", "triste", "piensa", "ojos_derecha", "ojos_izquierda", "ojos_cerrados", ...BOCAS].filter(n => capas[n]);
 
   const cab = datos.cabeza, cuello = datos.cuello_y;
   const centro = datos.centro || { x: cab.x, y: cab.y + cab.r * 0.55 };
@@ -122,9 +127,12 @@ export async function inicia(raiz = "/retrato/") {
     esc = Math.max(W / datos.ancho, H / datos.alto) * (datos.zoom || 1);
     if (df) escF = Math.max(W / df.ancho, H / df.alto) * (df.zoom || 1);
   }
-  addEventListener("resize", ajusta); ajusta();
+  addEventListener("resize", ajusta);
 
   let estado = "reposo", nivelVoz = 0, simulado = false;
+  // Mirada: de vez en cuando aparta la vista a un lado un momento (si hay «ojos_derecha/izquierda»)
+  const miradas = ["ojos_derecha", "ojos_izquierda"].filter(n => capas[n]);
+  let mirada = null, proxMirada = 3 + Math.random() * 4, finMirada = 0;
   let proxParpadeo = 2, parpadeo = -1, apertura = 0, visema = bocas[0], proxVisema = 0;
   // Postura: cada pocos segundos busca otra posición de reposo y va hacia ella despacio
   let proxPostura = 3, postura = { ang: 0, x: 0, y: 0 }, pose = { ang: 0, x: 0, y: 0 };
@@ -155,6 +163,7 @@ export async function inicia(raiz = "/retrato/") {
   }
 
   function bucle(ahora) {
+    if (!vivo) return;
     requestAnimationFrame(bucle);
     acumulado += (ahora - ultimo) / 1000; ultimo = ahora;
     if (acumulado < 0.9 / FPS) return;          // margen: los fotogramas no llegan exactos
@@ -190,6 +199,18 @@ export async function inicia(raiz = "/retrato/") {
     if (parpadeo >= 0) parpadeo += paso;
     if (parpadeo > CIERRA + CERRADO + ABRE) parpadeo = -1;
     if (capas.ojos_cerrados) capas.ojos_cerrados.alfa = (piensa && capas.piensa) ? 0 : ojos(parpadeo);
+
+    // Mirada a un lado: en reposo y hablando (al escuchar te mira; al pensar ya mira arriba)
+    const puedeMirar = (estado === "reposo" || estado === "hablando") && !(piensa && capas.piensa);
+    if (mirada && (t > finMirada || !puedeMirar)) {
+      mirada = null;
+      proxMirada = 3 + Math.random() * 6;
+      if (parpadeo < 0 && Math.random() < 0.4) parpadeo = 0;           // al volver, a veces parpadea
+    } else if (!mirada && miradas.length && puedeMirar && (proxMirada -= paso) <= 0) {
+      mirada = miradas[Math.floor(Math.random() * miradas.length)];
+      finMirada = t + 0.6 + Math.random() * 1.0;
+    }
+    for (const n of miradas) capas[n].alfa += ((n === mirada ? 1 : 0) - capas[n].alfa) * Math.min(1, paso * 14);
 
     // Expresión del estado, con fundido
     for (const n of ["sonrisa", "triste", "piensa"]) if (capas[n]) {
@@ -261,15 +282,88 @@ export async function inicia(raiz = "/retrato/") {
       centroF.y = Math.min(Math.max(centroF.y, fh), df.alto - fh);
     }
   };
-  lim(); addEventListener("resize", lim);
+  addEventListener("resize", lim);
+  // Todas las imágenes ya están cargadas: ahora entra en la caja (invisible hasta el fundido)
+  lienzo.style.opacity = "0";
+  caja.appendChild(lienzo);
+  ajusta(); lim();
   requestAnimationFrame(bucle);
 
-  window.avatar = {
+  return {
+    lienzo,
+    para() {
+      vivo = false;
+      removeEventListener("resize", ajusta); removeEventListener("resize", lim);
+      const ext = gl.getExtension("WEBGL_lose_context"); if (ext) ext.loseContext();
+      lienzo.remove();
+    },
     estado(e) { estado = e; },
     nivel(x) { nivelVoz = x; simulado = false; },
     simula(si) { simulado = si; },
-    info: () => ({ estado, apertura, visema, mandibula: mand, bocas, capas: Object.fromEntries(Object.entries(capas).map(([k, c]) => [k, +c.alfa.toFixed(2)])) }),
+    info: () => ({ estado, apertura, visema, mirada, mandibula: mand, bocas, capas: Object.fromEntries(Object.entries(capas).map(([k, c]) => [k, +c.alfa.toFixed(2)])) }),
+  };
+}
+
+// ---- Varios retratos ----
+const raizDe = n => n ? `/retratos/${encodeURIComponent(n)}/` : "/retrato/";
+let actual = null, nombreActual = null, lista = [], cola = Promise.resolve();
+const ultimo = { estado: "reposo", nivel: null, simula: true };
+
+async function pide() {
+  try { return await (await fetch("/api/retratos", { cache: "no-store" })).json(); } catch (e) { return null; }
+}
+
+// Cambia en pantalla (sin avisar al servidor). Los cambios van en cola: nunca dos fundidos a la vez.
+function muestra(nombre) {
+  cola = cola.then(async () => {
+    if (actual && nombre === nombreActual) return;
+    let nuevo;
+    try { nuevo = await crea(raizDe(nombre)); }
+    catch (e) { console.warn("No carga el retrato", nombre, e.message); return; }
+    nuevo.estado(ultimo.estado); nuevo.simula(ultimo.simula);
+    if (ultimo.nivel !== null && !ultimo.simula) nuevo.nivel(ultimo.nivel);
+    const viejo = actual;
+    actual = nuevo; nombreActual = nombre;
+    nuevo.lienzo.getBoundingClientRect();          // para que la transición arranque desde 0
+    nuevo.lienzo.style.opacity = "1";
+    if (viejo) await new Promise(ok => setTimeout(() => { viejo.para(); ok(); }, FUNDIDO));
+  });
+  return cola;
+}
+
+export async function inicia() {
+  const r = await pide();
+  lista = r?.lista || [];
+  await muestra(r?.activo ?? null);
+  if (!actual) throw new Error("Sin retrato");
+  window.avatar = {
+    estado(e) { ultimo.estado = e; actual.estado(e); },
+    nivel(x) { ultimo.nivel = x; ultimo.simula = false; actual.nivel(x); },
+    simula(si) { ultimo.simula = si; actual.simula(si); },
+    // Elige otro retrato (lo guarda el servidor, así lo recuerda al reiniciar)
+    async cambia(nombre) {
+      const resp = await fetch("/api/retrato", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                 body: JSON.stringify({ nombre }) }).then(x => x.json()).catch(() => null);
+      if (!resp?.ok) { console.warn("No existe el retrato", nombre, resp?.lista); return false; }
+      await muestra(nombre); return true;
+    },
+    siguiente() {
+      if (lista.length < 2) return;
+      return this.cambia(lista[(lista.indexOf(nombreActual) + 1) % lista.length]);
+    },
+    lista: () => lista.slice(),
+    actual: () => nombreActual,
+    info: () => ({ retrato: nombreActual, ...actual.info() }),
   };
   window.avatar.simula(true);
+  // Lo puede cambiar otra parte de Prisma (p. ej. al reconocer quién habla): mira cada 2 s
+  setInterval(async () => {
+    const r = await pide();
+    if (!r) return;
+    lista = r.lista || lista;
+    if (r.activo !== nombreActual) muestra(r.activo);
+  }, 2000);
+  // Doble toque sobre el retrato: el siguiente (sirve para probar en la pantalla táctil)
+  caja.addEventListener("dblclick", () => window.avatar.siguiente());
   return true;
 }

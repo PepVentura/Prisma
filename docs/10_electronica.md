@@ -65,7 +65,22 @@ El KABD-250 recomienda 4 A porque está pensado para 2 × 50 W. Aquí solo se us
 | DIN | GPIO21 (40) |
 | SCK | a GND (el PCM5102A genera el reloj internamente) |
 
-`/boot/firmware/config.txt`: `dtoverlay=hifiberry-dac`. Del jack del DAC al AUX del KABD-250 con el cable de 3,5 mm que trae la placa.
+`/boot/firmware/config.txt`: `dtoverlay=hifiberry-dac`. Del jack del DAC a la entrada J9 del KABD-250 con un cable hecho a mano (ver abajo): **la placa no trae cable de entrada de audio**.
+
+### KABD-250: conexiones
+Trae tres cables: alimentación (J8), altavoces (J10) y pulsador de emparejar Bluetooth (J3, no se usa). Serigrafía de la cara de abajo:
+
+| Conector | Qué es | Pines | Cable |
+|---|---|---|---|
+| **J8** (negro, 2 pines) | Alimentación 12–24 V | rojo +, negro − | El que trae: a los 24 V de la fuente |
+| **J10** (negro, 2 × 2) | Altavoces | LOUT+, LOUT−, ROUT+, ROUT− | El que trae (4 hilos negros). Solo un canal: **LOUT+ → + del DMA105, LOUT− → −**; los otros dos, aislados |
+| **J9** (blanco, 5 pines, JST PH 2,0 mm) | Entrada analógica | desde el lado de la antena: **RIN, AGND, LIN, NC, NC** | **Hecho a mano:** JST PH de 5 pines con cable + jack macho 3,5 mm: punta → LIN, anillo → RIN, malla → AGND |
+| J7 (blanco, 6 pines) | Salida de línea | ROUT, NC, GND, GND, NC, LOUT | No se usa |
+| J3 (2 pines) | Emparejar Bluetooth | — | No se usa |
+
+- **Qué hilo de J10 es cada uno:** con el cable enchufado, mide continuidad entre la punta de cada hilo y los cuatro pines soldados de J10 en la cara de abajo, que llevan la serigrafía LOUT+, LOUT−, ROUT+ y ROUT−. Marca los dos de LOUT con cinta o termorretráctil.
+- **Polaridad:** si el altavoz va al revés, trabaja en contra del radiador pasivo y se pierden graves.
+- El software manda el sonido en mono a los dos canales, así que funciona por cualquiera; se usa LOUT por convención.
 
 ### Barra WS2812B
 - Datos: GPIO10 (SPI0 MOSI, pin 19) → 74AHCT125 alimentado a 5 V → resistencia de 330 Ω → DIN del primer LED.
