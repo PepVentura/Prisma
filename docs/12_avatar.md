@@ -46,6 +46,7 @@ Sobre la imagen elegida, pide cambios pequeños **sin cambiar nada más** («kee
 | `boca_e` | same image, mouth saying "e", lips stretched |
 | `boca_o` | same image, mouth round saying "o" |
 | `piensa` | same image, eyes looking up to the side, thoughtful |
+| `ojos_derecha` / `ojos_izquierda` *(opcional)* | same image, eyes looking to the right / to the left, head still |
 | `sonrisa` *(opcional)* | same image, warm open smile |
 | `triste` *(opcional)* | same image, slightly worried expression |
 
@@ -58,6 +59,8 @@ Copia las imágenes con esos nombres a una carpeta (p. ej. `~/retrato_nuevo/base
 python3 ~/prisma/software/herramientas/prepara_retrato.py ~/retrato_nuevo
 ```
 Si hay `fondo` necesita rembg (`pip install "rembg[cpu]" --break-system-packages`; descarga un modelo de 180 MB la primera vez y tarda ≈1 min en la Pi). También me puedes pasar las imágenes y te las preparo.
+Todas las variantes deben salir **de la misma base** y con su tamaño: si una tiene otra proporción, se omite (el generador partió de otra imagen y la cara no coincidiría).
+Si el generador redibuja mucho (pelo rizado), las zonas automáticas salen enormes: indícalas a mano con `--ojos` y `--boca`. Si el recorte de la persona sobre el `fondo` sale mal (rizos, un objeto en la mano), usa `--sin-fondo`: el decorado se queda pegado a la imagen y solo se balancea lo que está cerca de la cabeza.
 Si no hay `ojos_cerrados` (que sirve para situar la boca), indica la zona de la boca a mano: `--boca X,Y,ANCHO,ALTO` en píxeles de la imagen base. Igual con `--ojos` si al cerrar los ojos el generador cambió también la sonrisa.
 Alinea cada variante con la base, detecta qué zona cambia, iguala el color y recorta solo esa zona. Si el generador movió o retocó algo más, se ignora. Crea `~/.config/prisma/retrato/` con `retrato.json`; recarga la pantalla (`F5`).
 En `retrato.json` se pueden ajustar a mano `cabeza` (centro y radio de lo que se balancea), `cuello_y`, `centro` (encuadre), `zoom` y `fondo.centro` (qué parte del decorado se ve).

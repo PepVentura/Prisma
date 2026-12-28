@@ -106,7 +106,7 @@ async function crea(raiz) {
     catch (e) { console.warn(e.message); }
   }));
   const bocas = BOCAS.filter(b => capas[b]);
-  const orden = ["sonrisa", "triste", "piensa", "ojos_cerrados", ...BOCAS].filter(n => capas[n]);
+  const orden = ["sonrisa", "triste", "piensa", "ojos_derecha", "ojos_izquierda", "ojos_cerrados", ...BOCAS].filter(n => capas[n]);
 
   const cab = datos.cabeza, cuello = datos.cuello_y;
   const centro = datos.centro || { x: cab.x, y: cab.y + cab.r * 0.55 };
@@ -130,6 +130,9 @@ async function crea(raiz) {
   addEventListener("resize", ajusta);
 
   let estado = "reposo", nivelVoz = 0, simulado = false;
+  // Mirada: de vez en cuando aparta la vista a un lado un momento (si hay «ojos_derecha/izquierda»)
+  const miradas = ["ojos_derecha", "ojos_izquierda"].filter(n => capas[n]);
+  let mirada = null, proxMirada = 3 + Math.random() * 4, finMirada = 0;
   let proxParpadeo = 2, parpadeo = -1, apertura = 0, visema = bocas[0], proxVisema = 0;
   // Postura: cada pocos segundos busca otra posición de reposo y va hacia ella despacio
   let proxPostura = 3, postura = { ang: 0, x: 0, y: 0 }, pose = { ang: 0, x: 0, y: 0 };
@@ -196,6 +199,18 @@ async function crea(raiz) {
     if (parpadeo >= 0) parpadeo += paso;
     if (parpadeo > CIERRA + CERRADO + ABRE) parpadeo = -1;
     if (capas.ojos_cerrados) capas.ojos_cerrados.alfa = (piensa && capas.piensa) ? 0 : ojos(parpadeo);
+
+    // Mirada a un lado: en reposo y hablando (al escuchar te mira; al pensar ya mira arriba)
+    const puedeMirar = (estado === "reposo" || estado === "hablando") && !(piensa && capas.piensa);
+    if (mirada && (t > finMirada || !puedeMirar)) {
+      mirada = null;
+      proxMirada = 3 + Math.random() * 6;
+      if (parpadeo < 0 && Math.random() < 0.4) parpadeo = 0;           // al volver, a veces parpadea
+    } else if (!mirada && miradas.length && puedeMirar && (proxMirada -= paso) <= 0) {
+      mirada = miradas[Math.floor(Math.random() * miradas.length)];
+      finMirada = t + 0.6 + Math.random() * 1.0;
+    }
+    for (const n of miradas) capas[n].alfa += ((n === mirada ? 1 : 0) - capas[n].alfa) * Math.min(1, paso * 14);
 
     // Expresión del estado, con fundido
     for (const n of ["sonrisa", "triste", "piensa"]) if (capas[n]) {
@@ -285,7 +300,7 @@ async function crea(raiz) {
     estado(e) { estado = e; },
     nivel(x) { nivelVoz = x; simulado = false; },
     simula(si) { simulado = si; },
-    info: () => ({ estado, apertura, visema, mandibula: mand, bocas, capas: Object.fromEntries(Object.entries(capas).map(([k, c]) => [k, +c.alfa.toFixed(2)])) }),
+    info: () => ({ estado, apertura, visema, mirada, mandibula: mand, bocas, capas: Object.fromEntries(Object.entries(capas).map(([k, c]) => [k, +c.alfa.toFixed(2)])) }),
   };
 }
 
