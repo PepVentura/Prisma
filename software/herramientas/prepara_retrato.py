@@ -21,7 +21,8 @@ y recorta solo esa zona con bordes difuminados. Así el resto de la imagen es si
 parpadea aunque el generador haya cambiado detalles mínimos. Escribe retrato.json con las capas y
 una estimación de la cabeza y el cuello (para el balanceo); se pueden corregir a mano en el JSON.
 Si una variante cambia mucho (otra postura, una mano…), se usa entera y se funde con la base.
-Necesita numpy y Pillow (en Raspberry Pi OS: sudo apt install python3-numpy python3-pil) y, si hay
+Necesita numpy y Pillow (en Raspberry Pi OS: sudo apt install python3-numpy python3-pil); con OpenCV
+(sudo apt install python3-opencv) alinea mejor los ojos y las gafas. Si hay
 fondo aparte, rembg para recortar a la persona (pip install "rembg[cpu]" --break-system-packages;
 la primera vez descarga un modelo de 180 MB).
 """
@@ -127,6 +128,31 @@ def recorta(base, var, r):
     pv += (pb[anillo].mean(axis=0) - pv[anillo].mean(axis=0))   # misma luz y tono que la base
     rgba = np.dstack([np.clip(pv, 0, 255), alfa * 255]).astype(np.uint8)
     return Image.fromarray(rgba, "RGBA")
+
+
+def ajusta_zona(base, var, r, m):
+    """Alinea la variante con la base en una zona con una transformación afín (también corrige gafas
+    dibujadas un poco más grandes o giradas). Necesita OpenCV; sin él, o si no converge, None."""
+    try:
+        import cv2
+    except ImportError:
+        return None
+    y0, x0, y1, x1 = r
+    gb = cv2.GaussianBlur(gris(base.astype(np.float32)).astype(np.float32), (0, 0), 2)
+    gv = cv2.GaussianBlur(gris(var).astype(np.float32), (0, 0), 2)
+    zona = np.zeros(gb.shape, np.uint8)
+    zona[y0:y1, x0:x1] = 255
+    M = np.eye(2, 3, dtype=np.float32)
+    try:
+        cc, M = cv2.findTransformECC(gb, gv, M, cv2.MOTION_AFFINE,
+                                     (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 200, 1e-6), zona, 5)
+    except cv2.error:
+        return None
+    lin = M[:, :2]
+    if cc < 0.8 or np.abs(lin - np.eye(2)).max() > 0.12 or np.abs(M[:, 2]).max() > m * 2:
+        return None
+    return cv2.warpAffine(var, M, (var.shape[1], var.shape[0]), flags=cv2.INTER_LINEAR + cv2.WARP_INVERSE_MAP,
+                          borderMode=cv2.BORDER_REPLICATE)
 
 
 def recortador():
@@ -239,6 +265,18 @@ def main():
             capas[n] = {"archivo": n + ".png", "x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0, "sustituye": True}
             print(f"  {n}: cambia la postura; se usa entera ({x1 - x0}×{y1 - y0}) con fundido")
             continue
+        # Ajuste fino en la zona de los ojos: el generador a veces los dibuja (o las gafas) unos píxeles más allá
+        m = max(16, (y1 - y0) // 3)
+        ry0, rx0, ry1, rx1 = max(0, y0 - m), max(0, x0 - m), min(H, y1 + m), min(W, x1 + m)
+        if n.startswith("ojos_"):                 # en las bocas, abrirla engaña a la alineación
+            afin = ajusta_zona(nb, nv, (ry0, rx0, ry1, rx1), m)
+            if afin is not None:
+                nv = afin
+            else:
+                ly, lx = desplazamiento(nb[ry0:ry1, rx0:rx1].astype(np.float32), nv[ry0:ry1, rx0:rx1])
+                if 0 < max(abs(ly), abs(lx)) <= m:
+                    nv = mueve(nv, ly, lx)
+                    dy, dx = dy + ly, dx + lx
         recorta(nb, nv, r).save(os.path.join(a.salida, n + ".png"))
         capas[n] = {"archivo": n + ".png", "x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0}
         if n == "ojos_cerrados":

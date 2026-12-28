@@ -1,7 +1,7 @@
 # Changelog
 ## v0.10.4
 - **Mirada:** con las variantes `ojos_derecha` y `ojos_izquierda`, en reposo y al hablar aparta la vista a un lado cada 3–9 s durante 0,6–1,6 s (y a veces parpadea al volver). Van en la misma ventana que los ojos cerrados.
-- `prepara_retrato.py`: omite las variantes con otra proporción que la base (salen de otra imagen; antes se estiraban), `--sin-fondo` si el recorte de la persona sale mal, y tapa los huecos pequeños del recorte (entre rizos) para que no se vea el fondo aparte a través de ellos.
+- `prepara_retrato.py`: omite las variantes con otra proporción que la base (salen de otra imagen; antes se estiraban), `--sin-fondo` si el recorte de la persona sale mal, y tapa los huecos pequeños del recorte (entre rizos) para que no se vea el fondo aparte a través de ellos. Alinea cada zona de ojos por separado (con OpenCV, también si el generador dibujó las gafas algo más grandes o giradas).
 
 ## v0.10.3
 - **Varios retratos**, uno por persona: carpetas `~/.config/prisma/retratos/<nombre>/` (preparadas con `prepara_retrato.py`), además del propio y el de muestra. El servidor guarda cuál está activo (`GET /api/retratos`, `POST /api/retrato {"nombre"}`; `elige_retrato()` para el futuro reconocimiento de voz) y la pantalla lo cambia con un fundido de 0,7 s. Para probar: doble toque sobre el retrato o `avatar.cambia("nombre")` en la consola.
