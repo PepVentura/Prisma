@@ -1,4 +1,8 @@
 # Changelog
+## v0.10.6
+- `docs/18_primer_arranque.md`: prueba de la electrónica sobre la mesa en 8 fases (fuente, Pololu, Pi y pantalla, sonido, micrófonos, cámara, LEDs y todo junto), con lo que hay que medir en cada una.
+- `software/herramientas/prueba_leds.py`: prueba de los WS2812B por SPI con el brillo limitado.
+
 ## v0.10.5
 - Documentación del KABD-250 con la serigrafía real: J8 alimentación, J10 altavoces (se usa LOUT), J9 entrada (JST PH 2,0 mm de 5 pines: RIN, AGND, LIN, NC, NC). **La placa no trae cable de entrada de audio**: se hace con un JST PH de 5 pines y un jack de 3,5 mm (añadido a la lista de material). Altavoz y radiador con M3 × 12 (el marco mide 6 mm y la junta 2 mm).
 
