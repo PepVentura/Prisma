@@ -27,6 +27,7 @@
 | Mecánica | Tornillos M2.5 × 6 autorroscantes (pantalla) | 4 | Necesario | Comprar ahora |
 | Electrónica | Adaptador de nivel SN74AHCT125 + resistencia 330 Ω + condensador 1000 µF (LEDs) | 1 | Propuesto | Al cerrar diseño |
 | Cableado | Cable USB-C corto solo alimentación (Pololu → Pi 5) | 1 | Necesario | Al cerrar diseño |
+| Cableado | Cable USB-C macho → USB-A macho **de datos**, ≈ 30 cm, mejor acodado en el USB-A (ReSpeaker → Pi). Se corta el hilo rojo (+5 V) para el interruptor de silencio SS12D00 | 1 | Necesario | Comprar ahora |
 | Mecánica | Tornillos M2 × 5 autorroscantes (cámara) | 4 | Necesario | Comprar ahora |
 | Mecánica | Tornillos M3 avellanados + insertos M3 (capucha) | 2 | Necesario | Comprar ahora |
 | Filamento | PETG o PLA transparente (difusor de la barra y franjas, D033) | poco | Necesario | Comprar ahora |
