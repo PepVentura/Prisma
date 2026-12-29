@@ -175,6 +175,27 @@ module power_hole() translate([power_btn_x, outer_d - wall - 1, power_btn_z]) ro
 module power_bosses() for (dx = [-10.5, 10.5]) translate([power_btn_x + dx, outer_d - wall + 0.01, power_btn_z])
     rotate([90, 0, 0]) difference() { cylinder(d = 5, h = switch_h + cap_flange_t + cap_play); translate([0, 0, 1]) cylinder(d = 2.2, h = 10); }
 
+// Placa del pulsador de encendido: 2 mm, con un marco de 1 mm que centra el pulsador de 12 × 12 sin rebajar la
+// placa (los resaltes ya miden switch_h + cap_flange_t + cap_play). El marco se abre a los lados para las patillas
+// y deja las esquinas, que centran el pulsador en los dos sentidos.
+pwr_plate = [28, 16, 2]; pwr_frame_h = 1; pwr_frame_t = 1.2;
+module placa_encendido() difference() {
+    union() {
+        translate([-pwr_plate[0] / 2, -pwr_plate[1] / 2, 0]) cube(pwr_plate);
+        translate([0, 0, pwr_plate[2] - 0.01]) difference() {
+            translate([-sw_body / 2 - 0.1 - pwr_frame_t, -sw_body / 2 - 0.1 - pwr_frame_t, 0])
+                cube([sw_body + 0.2 + 2 * pwr_frame_t, sw_body + 0.2 + 2 * pwr_frame_t, pwr_frame_h]);
+            translate([-sw_body / 2 - 0.1, -sw_body / 2 - 0.1, -1]) cube([sw_body + 0.2, sw_body + 0.2, pwr_frame_h + 2]);
+            // huecos de las patillas (a los lados) y salida de cables (abajo)
+            for (sx = [-1, 1]) translate([sx * (sw_body / 2 + 0.6) - 1.5, -4.5, -1]) cube([3, 9, pwr_frame_h + 2]);   // patillas a ±2,5 mm
+        }
+    }
+    for (dx = [-10.5, 10.5]) translate([dx, 0, -1]) cylinder(d = 2.4, h = pwr_plate[2] + 2);
+}
+// Colocada en la capucha: la cara del marco mira a la pared trasera, apoyada en los resaltes
+module placa_encendido_montada() translate([power_btn_x, outer_d - wall - (switch_h + cap_flange_t + cap_play) - pwr_plate[2], power_btn_z])
+    rotate([90, 0, 0]) mirror([0, 0, 1]) placa_encendido();
+
 // Salida HDMI al televisor (D045): hueco keystone en el lateral izquierdo, con la pared rebajada a ks_t por dentro
 module hdmi_hole() {
     translate([-1, hdmi_y - ks_w / 2, hdmi_z - ks_h / 2]) cube([wall + 2, ks_w, ks_h]);
@@ -402,6 +423,9 @@ if (pieza == "capuchon") { capuchon(0); translate([14, 0, 0]) capuchon(1); trans
 if (pieza == "deslizador") deslizador();
 if (pieza == "prueba_mando") prueba_mando();
 if (pieza == "placa_botones") placa_botones();
+if (pieza == "placa_encendido") placa_encendido();
+if (pieza == "comprueba_encendido") intersection() { cuerpo(); placa_encendido_montada(); }
+if (pieza == "ver_encendido") { cuerpo(); placa_encendido_montada(); }
 // Inserto transparente superior (imprimir 2), tumbado con la cara vista sobre la cama
 if (pieza == "franja_sup") for (i = [0, 1]) translate([edge_strip_s0 - split_z / cos(fa), i * 10, 0])
     multmatrix([[0, 0, 1, -edge_strip_s0], [1, 0, 0, -edge_strip_xc], [0, 1, 0, 0]]) rotate([fa, 0, 0])

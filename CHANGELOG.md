@@ -1,5 +1,6 @@
 # Changelog
 ## v0.10.7
+- **Nueva pieza `placa_encendido_v0_1.stl`:** la placa del pulsador de encendido trasero no existía (solo sus 2 resaltes). Comprobada sin interferencias con el cuerpo de la capucha.
 - Botones: los de volumen son de 12 × 12 (dos patillas en diagonal). **Corregido un riesgo:** ya no se propone llevar el otro polo del SS12D00 a GPIO13, porque al silenciar queda a 5 V y dañaría la Pi; el silencio se detecta porque el ReSpeaker desaparece del USB.
 
 ## v0.10.6
