@@ -93,9 +93,9 @@ Trae tres cables: alimentación (J8), altavoces (J10) y pulsador de emparejar Bl
 ## Botones (D032)
 | Botón | Conexión |
 |---|---|
-| Volumen − | Pulsador 6 × 6 entre GPIO5 (pin 29) y GND, con *pull-up* interno |
-| Volumen + | Pulsador 6 × 6 entre GPIO6 (pin 31) y GND, con *pull-up* interno |
-| Silencio de micrófonos | Interruptor SS12D00 en serie con el cable rojo (+5 V) del USB del ReSpeaker Lite: los micrófonos se apagan físicamente. Opcional: el otro polo del SS12D00 a GPIO13 (pin 33) para que el software sepa el estado |
+| Volumen − | Pulsador 12 × 12 entre GPIO5 (pin 29) y GND, con *pull-up* interno. Tiene 4 patillas unidas por parejas: usa dos en diagonal |
+| Volumen + | Pulsador 12 × 12 entre GPIO6 (pin 31) y GND, con *pull-up* interno. Dos patillas en diagonal |
+| Silencio de micrófonos | Interruptor SS12D00 en serie con el cable rojo (+5 V) del USB del ReSpeaker Lite: los micrófonos se apagan físicamente. **No conectes el otro polo a un GPIO:** al silenciar queda a 5 V y los GPIO solo admiten 3,3 V. El software sabe que está en silencio porque el ReSpeaker desaparece del USB |
 | Encendido | Pulsador al conector `PWR BUT` (J2) de la Pi 5: pulsación corta apaga bien, otra la enciende |
 
 ## Audio: filtro y cancelación de eco

@@ -1,4 +1,7 @@
 # Changelog
+## v0.10.7
+- Botones: los de volumen son de 12 × 12 (dos patillas en diagonal). **Corregido un riesgo:** ya no se propone llevar el otro polo del SS12D00 a GPIO13, porque al silenciar queda a 5 V y dañaría la Pi; el silencio se detecta porque el ReSpeaker desaparece del USB.
+
 ## v0.10.6
 - `docs/18_primer_arranque.md`: prueba de la electrónica sobre la mesa en 8 fases (fuente, Pololu, Pi y pantalla, sonido, micrófonos, cámara, LEDs y todo junto), con lo que hay que medir en cada una.
 - `software/herramientas/prueba_leds.py`: prueba de los WS2812B por SPI con el brillo limitado.
