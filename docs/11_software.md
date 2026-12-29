@@ -64,7 +64,7 @@ Las franjas de los cantos, la barra bajo la pantalla y un marco de color que la 
 | Escucha (tras la palabra de activación) | Cian fijo, sube de intensidad | Cian |
 | Pensando | Pulso violeta que recorre las franjas de abajo arriba | Violeta tenue |
 | Hablando | Cian; la barra sigue el volumen de la voz | Cian tenue |
-| Micrófonos silenciados (interruptor, GPIO13) | Rojo tenue fijo en la barra | No |
+| Micrófonos silenciados (interruptor: el ReSpeaker desaparece del USB) | Rojo tenue fijo en la barra | No |
 | Aviso, temporizador o mensaje | Ámbar parpadeando despacio | Ámbar |
 | Error o sin conexión | Naranja fijo | No |
 | Cámara activa | Un LED blanco en lo alto de cada franja (privacidad) | — |
