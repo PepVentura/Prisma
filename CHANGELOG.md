@@ -1,4 +1,7 @@
 # Changelog
+## v0.10.9
+- **Modo malvado** (`nucleo/personalidad.py`): «Ordenador, modo malvado» / «modo normal». Frases fijas de entrada y salida, instrucciones extra para el modelo, coletillas en hora, tiempo y fútbol, y marco y luces en rojo en la pantalla. Se pueden añadir modos en `~/.config/prisma/modos.json`.
+
 ## v0.10.8
 - **Palabra de activación «Ordenador»** (`software/palabra_clave/`, `docs/19_palabra_activacion.md`): grabación de muestras reales con el ReSpeaker (`graba_muestras.py`), muestras sintéticas con las voces en español de Piper (`genera_sinteticas.py`), datos de fondo (`datos_fondo.py`), cuaderno de Google Colab que entrena el modelo de openWakeWord (`entrena_ordenador.ipynb`) y prueba en la Pi (`prueba_deteccion.py`). Cadena completa probada con datos de prueba; falta la primera ejecución real en Colab.
 

@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nucleo.config import CONFIG
 from nucleo.asistente import Asistente
-from nucleo import memoria
+from nucleo import memoria, personalidad
 from nucleo.fuentes import tiempo
 from nucleo.fuentes import musica as spotify
 from nucleo.fuentes import video
@@ -207,7 +207,8 @@ class Manejador(BaseHTTPRequestHandler):
             m = memoria.carga()
             return self._json({"listo": estado["listo"], "error": estado["error"], "modelo": CONFIG["modelo"],
                                "nombre": m.get("nombre"), "ciudad": CONFIG["ciudad"],
-                               "home_assistant": CONFIG.get("home_assistant")})
+                               "home_assistant": CONFIG.get("home_assistant"),
+                               "modo": personalidad.actual(), "modo_color": personalidad.color()})
         if self.path == "/api/musica":
             return self._json(musica_pantalla())
         if self.path.startswith("/api/video?"):
