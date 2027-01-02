@@ -1,5 +1,5 @@
 # 11 — Software
-Puesta en marcha de la Raspberry: ver `17_raspberry.md`. Primer arranque del hardware, por fases: `18_primer_arranque.md`.
+Puesta en marcha de la Raspberry: ver `17_raspberry.md`. Primer arranque del hardware, por fases: `18_primer_arranque.md`. La voz (escuchar y hablar): `20_voz.md`.
 
 
 ## Arquitectura (D036): todo en local, en la Pi 5

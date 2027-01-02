@@ -46,6 +46,8 @@ Antes de meter nada en la caja, se prueba todo **sobre la mesa**, añadiendo una
    (Si el nombre de la tarjeta es otro, usa el que salga en `arecord -l`.)
 3. Pasa el interruptor a silencio: el ReSpeaker debe **desaparecer** de `arecord -l` y de `lsusb`.
 
+Con el sonido (fase 4) y los micrófonos (fase 5) funcionando, ya se puede instalar la voz: `bash ~/prisma/software/instalacion/08_voz.sh` (ver [20_voz.md](20_voz.md)).
+
 ## Fase 6 — Cámara
 1. Cable de 22 a 15 pines en **CAM/DISP 0**, con los contactos hacia el lado correcto en los dos extremos.
 2. `bash ~/prisma/software/instalacion/prueba_camara.sh`. La imagen saldrá **al revés** (la cámara va girada 180°, D048); para verla derecha: `rpicam-hello --rotation 180 -t 5000`.

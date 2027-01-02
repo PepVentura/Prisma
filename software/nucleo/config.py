@@ -36,6 +36,17 @@ CONFIG = {
          "web": "https://www.3cat.cat/3catinfo/", "paginas_rss": ["https://www.3cat.cat/rss/"]},
     ],
     "modos_por_perfil": {},                  # modo al cambiar de retrato, p. ej. {"nombre": "pirata"}
+    # Voz (nucleo/voz): micrófono ReSpeaker, «Ordenador», faster-whisper y Piper. Ver docs/20_voz.md
+    "voz": {
+        "activa": True,
+        "entrada": "plughw:CARD=Lite", "canales": 2,          # ReSpeaker Lite (canal 0, ya procesado)
+        "salida": "default",                                  # lo que suena (DAC; ver la copia al ReSpeaker)
+        "voz": "~/.config/prisma/voces/es_ES-davefx-medium.onnx", "velocidad": 1.0,
+        "whisper": "base", "hilos_whisper": 4,
+        "modelo_palabra": "~/.config/prisma/ordenador.onnx", "umbral_palabra": 0.5,
+        "silencio_fin": 0.6, "espera_inicio": 5, "frase_max": 10,
+        "leer_escrito": True,                                 # también dice lo que se pregunta por escrito
+    },
     "historial": 4,                          # mensajes previos de la charla que se le vuelven a pasar
     "voz_coma_palabras": 4,                  # empieza a hablar en una coma si ya lleva estas palabras
     "voz_max_palabras": 12,                  # o al llegar a estas, aunque no haya pausa
@@ -44,7 +55,12 @@ CONFIG = {
 _usuario = os.path.expanduser("~/.config/prisma/nucleo.json")
 if os.path.exists(_usuario):
     with open(_usuario, encoding="utf-8") as f:
-        CONFIG.update(json.load(f))
+        _propia = json.load(f)
+    for _k, _v in _propia.items():                    # los bloques (p. ej. «voz») se mezclan, no se sustituyen
+        if isinstance(_v, dict) and isinstance(CONFIG.get(_k), dict):
+            CONFIG[_k] = {**CONFIG[_k], **_v}
+        else:
+            CONFIG[_k] = _v
 
 # Instrucciones fijas durante la sesión, así Ollama reutiliza su lectura entre preguntas.
 SISTEMA = (
