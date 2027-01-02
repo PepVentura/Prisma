@@ -69,7 +69,7 @@ class Asistente:
                     detalle = f"búsqueda {tb:.1f} s · {d}"
                 else:
                     respuesta = enrutador.responde_fuente(accion, datos)
-                if accion in ("reloj", "tiempo", "futbol"):
+                if accion in ("reloj", "tiempo", "futbol", "casa"):
                     respuesta = personalidad.coletilla(respuesta)
             except Exception as e:                # sin red, clave errónea, servicio caído…
                 respuesta = "No he podido consultarlo ahora mismo."

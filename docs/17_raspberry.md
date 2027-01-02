@@ -186,6 +186,24 @@ http:
 ```
 Reinícialo, pulsa «Casa» e inicia sesión una vez (se recuerda). Si algo falla, la pantalla te dice qué.
 
+### Home Assistant por voz
+Prisma le pasa a **Assist**, el agente de conversación de Home Assistant, las frases que son para la casa, y lee su respuesta. Home Assistant ya entiende en español, por ejemplo, «enciende la luz del salón», «apaga las luces de la cocina», «baja las persianas del dormitorio», «pon la calefacción a 21 grados», «activa la escena cine» o «¿qué temperatura hay en el salón?».
+
+1. **Crea un token** en Home Assistant: tu perfil (abajo a la izquierda) → pestaña **Seguridad** → **Tokens de acceso de larga duración** → **Crear token**, con el nombre «Prisma». Cópialo: solo se muestra una vez.
+2. **Guárdalo en la Pi**, no lo pegues en ningún chat. Con `nano ~/.config/prisma/nucleo.json`, añade el token junto a la dirección:
+   ```json
+   { "home_assistant": "http://192.168.1.X:8123",
+     "home_assistant_token": "el-token-que-has-copiado" }
+   ```
+   Luego, `chmod 600 ~/.config/prisma/nucleo.json` para que solo lo lea tu usuario, y `systemctl --user restart prisma`.
+3. **Expón los dispositivos a Assist:** Ajustes → Asistentes de voz → pestaña **Exponer**. Marca las luces, persianas, climatización y escenas que quieras manejar por voz.
+4. **Nombres y áreas:** Assist entiende mejor «la luz del salón» si la luz está en el área «Salón». Da a cada dispositivo un nombre claro en español y, si hace falta, **alias** («lámpara de pie», «luz de la mesa»).
+
+Prueba desde la terminal, sin hablar: `python3 ~/prisma/software/prisma_texto.py` y escribe «enciende la luz del salón».
+
+- Prisma solo manda a Home Assistant las frases que llevan un **verbo** (enciende, apaga, sube, baja, abre, cierra, pon, activa…) **y un aparato** (luz, persiana, toldo, calefacción, termostato, ventilador, enchufe, escena…), las preguntas del tipo «¿está encendida la luz…?» y «temperatura en el salón». El resto sigue por el camino de siempre.
+- Si tienes en Home Assistant un agente con IA y prefieres usarlo, pon su identificador en `"home_assistant_agente"`.
+
 ## 10. Paso 6: música con Spotify Connect
 ```bash
 git -C ~/prisma pull
