@@ -6,7 +6,7 @@ Puesta en marcha de la Raspberry: ver `17_raspberry.md`. Primer arranque del har
 Objetivo: **que Prisma empiece a contestar en 1–3 s** en lo habitual, sin depender de la nube.
 
 ```text
-"Prisma…" (openWakeWord)
+"Ordenador…" (openWakeWord)
    └► fin de frase (VAD, 0,3–0,5 s) ─► voz a texto (faster-whisper base, ≈1 s)
          └► ENRUTADOR DE ÓRDENES (sin IA, instantáneo)
                ├─ orden conocida ──────────► acción directa ───────────────┐
@@ -33,7 +33,7 @@ La clave es que **la IA solo trabaja cuando hace falta**: la mayoría de lo que 
 ### Piezas
 | Función | Elección | Notas |
 |---|---|---|
-| Palabra de activación | openWakeWord | Se puede entrenar «Prisma» |
+| Palabra de activación | openWakeWord | «Ordenador», con modelo propio: ver `19_palabra_activacion.md` |
 | Voz a texto | faster-whisper (modelo *base*, int8) | Si falla mucho en español, *small* (más lento) |
 | Enrutador | Frases de plantilla, al estilo de Home Assistant (hassil), y coincidencia aproximada | Ampliable sin programar |
 | Modelo de lenguaje | Ollama con un modelo de 1,5–2B (Qwen3 1.7B, Gemma 4 e2b o el mejor del momento; se comparan en la Pi) | Siempre cargado; instrucciones cortas para que responda en 1–3 frases |
