@@ -59,7 +59,20 @@ def elige_retrato(nombre):
     os.makedirs(os.path.dirname(RETRATO_ACTIVO), exist_ok=True)
     with open(RETRATO_ACTIVO, "w") as f:
         f.write(nombre)
+    modo_de_perfil(nombre)
     return True
+
+
+def modo_de_perfil(nombre):
+    """Cada perfil puede llevar su modo («modos_por_perfil» en nucleo.json). Al pasar a un perfil sin
+    modo, se quita el que hubiera puesto otro perfil (no el que se pidió a mano)."""
+    modos = CONFIG.get("modos_por_perfil", {})
+    nuevo = modos.get(nombre)
+    if nuevo is None and personalidad.actual() not in modos.values():
+        return
+    if personalidad.pon(nuevo):
+        asistente.cerebro.actualiza_sistema()
+        asistente.cerebro.historial.clear()
 
 
 # Lo que suena en Spotify Connect (lo cuenta librespot en cada evento)
@@ -237,7 +250,8 @@ class Manejador(BaseHTTPRequestHandler):
         if self.path == "/api/avatar":
             return self._json({"tipo": tipo_avatar()})
         if self.path == "/api/retratos":
-            return self._json({"lista": list(carpetas_retrato()), "activo": retrato_activo()})
+            return self._json({"lista": list(carpetas_retrato()), "activo": retrato_activo(),
+                               "modo": personalidad.actual(), "modo_color": personalidad.color()})
         if self.path.startswith("/retrato/"):
             return self._retrato(retrato_activo(), self.path[len("/retrato/"):].split("?")[0])
         if self.path.startswith("/retratos/"):
@@ -455,6 +469,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--puerto", type=int, default=8080)
     a = ap.parse_args()
+    modo_de_perfil(retrato_activo())                                # el modo del perfil que esté en pantalla
     threading.Thread(target=calienta, daemon=True).start()
     threading.Thread(target=local.indexa, daemon=True).start()     # la biblioteca, lista antes de pedirla
     print(f"Prisma en http://127.0.0.1:{a.puerto}")

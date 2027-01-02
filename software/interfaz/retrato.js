@@ -362,6 +362,7 @@ export async function inicia() {
     if (!r) return;
     lista = r.lista || lista;
     if (r.activo !== nombreActual) muestra(r.activo);
+    window.dispatchEvent(new CustomEvent("prisma-retratos", { detail: r }));   // la página sigue el modo
   }, 2000);
   // Doble toque sobre el retrato: el siguiente (sirve para probar en la pantalla táctil)
   caja.addEventListener("dblclick", () => window.avatar.siguiente());

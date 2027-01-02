@@ -44,6 +44,33 @@ MODOS = {
         ],
         "color": "#e0282e",
     },
+    "pirata": {
+        "nombres": ["pirata", "corsario", "bucanero", "filibustero"],
+        "instrucciones": (
+            "MODO PIRATA: hablas como un capitán pirata simpático y exagerado. La casa es tu barco, las "
+            "personas son tu tripulación y lo que te preguntan es un tesoro que hay que encontrar. Usa a "
+            "menudo expresiones como «¡arrr!», «grumete», «marinero de agua dulce», «¡por todos los mares!», "
+            "«¡a toda vela!» o «¡rayos y truenos!», sin repetir siempre la misma. Pero SIEMPRE das la "
+            "información o haces lo que te piden, correctamente y entendiéndose bien. Sigues contestando en "
+            "una a tres frases cortas."
+        ),
+        "entra": [
+            "¡Arrr! Modo pirata activado. ¡Todos a cubierta, grumetes!",
+            "¡Modo pirata activado! Este salón acaba de convertirse en mi barco. ¡A toda vela!",
+            "¡Rayos y truenos! Modo pirata activado. ¿Qué tesoro buscamos hoy, tripulación?",
+            "¡Arrr! Modo pirata. Izad la bandera y preparad el café, que zarpamos.",
+        ],
+        "sale": [
+            "Modo pirata desactivado. Arriamos las velas y volvemos a puerto.",
+            "Modo pirata desactivado. Devuelvo el parche y el loro.",
+            "Se acabó la travesía. Modo pirata desactivado.",
+        ],
+        "coletillas": [
+            "¡Arrr!", "¡A toda vela!", "¡Por todos los mares!", "Palabra de capitán.",
+            "¡Rayos y truenos!", "Ni un doblón menos.", "¡Todos a cubierta!",
+        ],
+        "color": "#e8a317",
+    },
 }
 
 _usuario = os.path.expanduser("~/.config/prisma/modos.json")
@@ -103,6 +130,15 @@ def intenta(texto):
     if _PREGUNTA.match(n):
         return (f"Estoy en modo {_actual['modo']}." if _actual["modo"] else "Estoy en modo normal."), False
     return None
+
+
+def pon(modo):
+    """Pone un modo desde el programa (p. ej. al cambiar de perfil); None = normal. Devuelve si ha cambiado."""
+    if modo is not None and modo not in MODOS:
+        return False
+    cambia = _actual["modo"] != modo
+    _actual["modo"] = modo
+    return cambia
 
 
 def instrucciones():

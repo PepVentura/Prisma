@@ -347,6 +347,10 @@ const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto"
 const REPOSO_TRAS = 90_000;      // ms sin usarlo hasta la pantalla de reposo
 let ocupado = false, ultimoUso = Date.now(), finHablar = 0, ha = "";
 let modo = null, modoColor = null;   // «modo malvado»: el marco y las luces cambian de color
+addEventListener("prisma-retratos", e => {          // el modo también cambia al cambiar de perfil
+  if ((e.detail.modo || null) !== modo) { modo = e.detail.modo || null; modoColor = e.detail.modo_color || null;
+    pon(document.body.dataset.estado || "reposo"); }
+});
 
 function pon(estado) {
   document.body.dataset.estado = estado;
