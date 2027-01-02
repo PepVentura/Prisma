@@ -1,7 +1,7 @@
 """El asistente completo: recibe un texto y devuelve eventos (estado, trozos de respuesta, fin).
 Lo usan tanto prisma_texto.py (terminal) como servidor.py (pantalla)."""
 import threading, time
-from . import enrutador, memoria
+from . import enrutador, memoria, personalidad
 from .cerebro import Cerebro
 from .fuentes import web, video, musica, local
 
@@ -35,6 +35,18 @@ class Asistente:
             yield self._fin("memoria", "", t0, t0)
             return
 
+        r = personalidad.intenta(texto)           # «modo malvado», «modo normal», «¿en qué modo estás?»
+        if r:
+            respuesta, cambio = r
+            if cambio:
+                self.cerebro.actualiza_sistema()
+                self.cerebro.historial.clear()
+                yield {"tipo": "modo", "modo": personalidad.actual(), "color": personalidad.color()}
+            yield {"tipo": "estado", "estado": "hablando"}
+            yield {"tipo": "trozo", "texto": respuesta}
+            yield self._fin("modo", personalidad.actual() or "normal", t0, t0)
+            return
+
         accion, datos = enrutador.decide(texto)
         if accion == "video":
             yield from self._video(*datos, t0=t0)
@@ -57,6 +69,8 @@ class Asistente:
                     detalle = f"búsqueda {tb:.1f} s · {d}"
                 else:
                     respuesta = enrutador.responde_fuente(accion, datos)
+                if accion in ("reloj", "tiempo", "futbol"):
+                    respuesta = personalidad.coletilla(respuesta)
             except Exception as e:                # sin red, clave errónea, servicio caído…
                 respuesta = "No he podido consultarlo ahora mismo."
                 detalle = f"error: {e}"

@@ -346,12 +346,18 @@ const DIAS = ["domingo","lunes","martes","miércoles","jueves","viernes","sábad
 const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const REPOSO_TRAS = 90_000;      // ms sin usarlo hasta la pantalla de reposo
 let ocupado = false, ultimoUso = Date.now(), finHablar = 0, ha = "";
+let modo = null, modoColor = null;   // «modo malvado»: el marco y las luces cambian de color
+addEventListener("prisma-retratos", e => {          // el modo también cambia al cambiar de perfil
+  if ((e.detail.modo || null) !== modo) { modo = e.detail.modo || null; modoColor = e.detail.modo_color || null;
+    pon(document.body.dataset.estado || "reposo"); }
+});
 
 function pon(estado) {
   document.body.dataset.estado = estado;
   const c = getComputedStyle(document.documentElement).getPropertyValue("--" + (estado === "buscando" ? "pensando" : estado));
-  document.documentElement.style.setProperty("--estado", c.trim() || "var(--reposo)");
-  $("#estado-txt").textContent = ETIQUETA[estado] || "Prisma";
+  document.documentElement.style.setProperty("--estado", modoColor || c.trim() || "var(--reposo)");
+  $("#estado-txt").textContent = modo && (estado === "reposo" || estado === "hablando")
+    ? "Modo " + modo : (ETIQUETA[estado] || "Prisma");
   window.avatar && window.avatar.estado(estado);
 }
 
@@ -411,6 +417,7 @@ async function pregunta(texto) {
         if (ev.tipo === "estado") { pon(ev.estado); buscando = ev.estado === "buscando"; }
         else if (ev.tipo === "video") { if (ev.cerrar) panel(null); else videos(ev.lista); }
         else if (ev.tipo === "local") localEvento(ev);
+        else if (ev.tipo === "modo") { modo = ev.modo; modoColor = ev.color; pon(document.body.dataset.estado || "reposo"); }
         else if (ev.tipo === "trozo") {
           if (buscando && ev.texto === "Lo busco…") { $("#respuesta").textContent = "Lo busco…"; continue; }
           if ($("#respuesta").textContent === "Lo busco…") $("#respuesta").textContent = "";
@@ -437,6 +444,7 @@ async function espera() {
         $("#arranque").remove();
         if (e.nombre) $("#respuesta").textContent = `Hola, ${e.nombre}. Pregúntame la hora, el tiempo o las noticias, pon música o charla conmigo.`;
         ha = e.home_assistant || "";
+        if (e.modo) { modo = e.modo; modoColor = e.modo_color; pon(document.body.dataset.estado || "reposo"); }
         return;
       }
       $("#arranque-txt").textContent = "Cargando el modelo de lenguaje…";

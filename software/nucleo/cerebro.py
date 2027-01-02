@@ -2,7 +2,7 @@
 import json, re, time, urllib.request
 import datetime
 from .config import CONFIG, SISTEMA
-from . import memoria
+from . import memoria, personalidad
 
 _FIN = re.compile(r"[.!?…]$")
 _PAUSA = re.compile(r"[,;:]$")
@@ -50,9 +50,11 @@ class Cerebro:
         self.actualiza_sistema()
 
     def actualiza_sistema(self):
-        """Instrucciones + fecha + memoria. Solo cambian al empezar el día o al recordar algo nuevo."""
+        """Instrucciones + fecha + memoria + modo. Solo cambian al empezar el día, al recordar algo nuevo
+        o al cambiar de modo («modo malvado»)."""
         extra = memoria.resumen(memoria.carga())
-        self.sistema = f"{SISTEMA} Hoy es {hoy()}." + (f" {extra}" if extra else "")
+        modo = personalidad.instrucciones()
+        self.sistema = f"{SISTEMA} Hoy es {hoy()}." + (f" {extra}" if extra else "") + (f" {modo}" if modo else "")
 
     def calienta(self):
         """Carga el modelo y lee las instrucciones fijas, para que la primera pregunta vaya rápida."""

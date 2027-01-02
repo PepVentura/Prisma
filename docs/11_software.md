@@ -41,6 +41,18 @@ La clave es que **la IA solo trabaja cuando hace falta**: la mayoría de lo que 
 | Texto a voz | Piper, voz en español de España | Lee frase a frase mientras el modelo escribe |
 | Casa | API de Home Assistant | Luces, persianas, escenas… |
 
+## Modos de personalidad («modo malvado»)
+Idea tomada de Atlas. Con **«Ordenador, modo malvado»**, Prisma pasa a ser, en broma, una IA de película que sueña con dominar la casa. Hace amenazas absurdas con la calefacción, los calcetines o el mando de la tele, pero **sigue haciendo bien lo que se le pide**.
+
+- **Entrar:** «modo malvado», «activa el modo malvado», «modo villano». **Salir:** «modo normal», «desactiva el modo malvado», «vuelve a la normalidad». **Preguntar:** «¿en qué modo estás?».
+- Las frases de entrada y salida son fijas y suenan al momento, sin esperar al modelo. Cambian cada vez.
+- En la charla, el modelo recibe unas instrucciones extra del personaje. A la hora, el tiempo y el fútbol les añade a veces una coletilla («Todo forma parte de mi plan.»). Las noticias y las búsquedas no se tocan.
+- El marco de la pantalla y las luces se vuelven **rojos**, y el rótulo dice «Modo malvado».
+- Al reiniciar, vuelve al modo normal.
+- **Modo pirata:** «Ordenador, modo pirata» (o «corsario», «bucanero»). Un capitán pirata simpático para quien la casa es su barco y la familia su tripulación: «¡arrr!», «grumete», «¡a toda vela!»… Igual que el malvado, contesta bien a lo que se le pide. Luces en **ámbar**.
+- **Un modo por perfil:** en `~/.config/prisma/nucleo.json`, `"modos_por_perfil": {"gemma": "pirata"}` hace que, al cambiar al retrato de ese perfil (con doble toque o, más adelante, al reconocer su voz), Prisma se ponga en ese modo. Al volver a un perfil sin modo, se quita. Un modo pedido a mano se respeta.
+- **Más modos:** se añaden en `~/.config/prisma/modos.json`, con la misma forma que los de `nucleo/personalidad.py`.
+
 ## Multimedia
 La pantalla de 7" y el altavoz convierten a Prisma también en reproductor. Todo se puede pedir por voz o con el dedo, y mientras suena algo el asistente baja el volumen al escuchar.
 
