@@ -7,12 +7,12 @@ La interfaz (interfaz/index.html) se abre en Chromium a pantalla completa al arr
 (ver instalacion/04_interfaz.sh). Las preguntas llegan por POST /api/preguntar y la respuesta
 vuelve en streaming (Server-Sent Events): estado, trozos de texto y fin.
 """
-import argparse, html, json, mimetypes, os, re, sys, threading, time, urllib.error, urllib.parse, urllib.request
+import argparse, html, json, mimetypes, os, queue, re, sys, threading, time, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nucleo.config import CONFIG
 from nucleo.asistente import Asistente
-from nucleo import memoria, personalidad
+from nucleo import memoria, personalidad, eventos
 from nucleo.fuentes import tiempo
 from nucleo.fuentes import musica as spotify
 from nucleo.fuentes import video
@@ -143,6 +143,16 @@ def tipo_avatar():
         return "vrm"
     return "retrato"
 estado = {"listo": False, "error": None}
+voz = None                                          # nucleo.voz.Voz, si está activa
+
+
+def arranca_voz():
+    global voz
+    if not CONFIG["voz"].get("activa", True):
+        return
+    from nucleo.voz import Voz
+    voz = Voz(asistente, CONFIG["voz"], spotify)
+    voz.arranca()
 
 
 def calienta():
@@ -221,7 +231,10 @@ class Manejador(BaseHTTPRequestHandler):
             return self._json({"listo": estado["listo"], "error": estado["error"], "modelo": CONFIG["modelo"],
                                "nombre": m.get("nombre"), "ciudad": CONFIG["ciudad"],
                                "home_assistant": CONFIG.get("home_assistant"),
-                               "modo": personalidad.actual(), "modo_color": personalidad.color()})
+                               "modo": personalidad.actual(), "modo_color": personalidad.color(),
+                               "voz": voz.estado() if voz else None})
+        if self.path == "/api/eventos":
+            return self._eventos()
         if self.path == "/api/musica":
             return self._json(musica_pantalla())
         if self.path.startswith("/api/video?"):
@@ -419,7 +432,33 @@ class Manejador(BaseHTTPRequestHandler):
                 return
         self.send_error(404)
 
+    def _eventos(self):
+        """Avisos de la voz a la pantalla (Server-Sent Events), mientras la pantalla esté conectada."""
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        q = eventos.suscribe()
+        try:
+            while True:
+                try:
+                    ev = q.get(timeout=15)
+                    self.wfile.write(f"data: {json.dumps(ev, ensure_ascii=False)}\n\n".encode())
+                except queue.Empty:
+                    self.wfile.write(b": sigue\n\n")          # que la conexión no se cierre
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+        finally:
+            eventos.baja(q)
+
     def do_POST(self):
+        if self.path == "/api/escucha":
+            # Botón «Hablar» de la pantalla
+            if voz and voz.listo:
+                voz.escucha_ya()
+                return self._json({"ok": True})
+            return self._json({"ok": False, "error": (voz.error if voz else "La voz no está activa.")})
         if self.path == "/api/retrato":
             d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             ok = elige_retrato(str(d.get("nombre", "")))
@@ -453,8 +492,18 @@ class Manejador(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
+        decir = None
+        if voz and voz.listo and CONFIG["voz"].get("leer_escrito", True):
+            decir = queue.Queue()                    # lo escrito también se dice en voz alta
+
+            def trozos():
+                while (t := decir.get()) is not None:
+                    yield t
+            voz.di(trozos())
         try:
             for ev in asistente.procesa(texto):
+                if decir and ev["tipo"] == "trozo" and ev["texto"] != "Lo busco…":
+                    decir.put(ev["texto"])
                 self.wfile.write(f"data: {json.dumps(ev, ensure_ascii=False)}\n\n".encode())
                 self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):
@@ -463,6 +512,9 @@ class Manejador(BaseHTTPRequestHandler):
             fallo = {"tipo": "fin", "accion": "error", "detalle": str(e), "primera": 0, "total": 0,
                      "texto": "Algo ha fallado. Inténtalo otra vez."}
             self.wfile.write(f"data: {json.dumps(fallo, ensure_ascii=False)}\n\n".encode())
+        finally:
+            if decir:
+                decir.put(None)
 
 
 def main():
@@ -471,8 +523,10 @@ def main():
     a = ap.parse_args()
     modo_de_perfil(retrato_activo())                                # el modo del perfil que esté en pantalla
     threading.Thread(target=calienta, daemon=True).start()
+    arranca_voz()
     threading.Thread(target=local.indexa, daemon=True).start()     # la biblioteca, lista antes de pedirla
     print(f"Prisma en http://127.0.0.1:{a.puerto}")
+    ThreadingHTTPServer.daemon_threads = True          # las conexiones de /api/eventos no impiden salir
     ThreadingHTTPServer(("127.0.0.1", a.puerto), Manejador).serve_forever()
 
 

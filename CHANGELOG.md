@@ -1,4 +1,9 @@
 # Changelog
+## v0.11.0
+- **La voz de Prisma** (`nucleo/voz/`, `docs/20_voz.md`, `instalacion/08_voz.sh`): escucha «Ordenador» o el botón «Hablar», detecta el fin de la frase (Silero), la pasa a texto (faster-whisper), contesta con el asistente de siempre y la dice con Piper frase a frase. Se calla si le vuelves a llamar, baja la música mientras escucha o habla, y la boca del retrato sigue la voz real. Lo escrito también se dice en voz alta.
+- Pantalla: `/api/eventos` (avisos de la voz), botón «Hablar», «Micrófono apagado» con el interruptor de silencio.
+- `nucleo.json`: los bloques como `"voz"` se mezclan con los valores por defecto en vez de sustituirlos.
+
 ## v0.10.10
 - **Home Assistant por voz** (`nucleo/fuentes/casa.py`): las frases para la casa («enciende la luz del salón», «pon la calefacción a 21», «¿qué temperatura hay en la cocina?») van a Assist de Home Assistant (`/api/conversation/process`) y Prisma lee su respuesta. Token en `nucleo.json` (ver `17_raspberry.md`).
 - Enrutador: «pon un vídeo de…» ya va a YouTube también sin Spotify configurado (antes lo buscaba en la música de la Pi).

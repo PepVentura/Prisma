@@ -251,6 +251,7 @@ body.dormido #reposo { display: grid; }
     <button class="chip" data-panel="musica">Música</button>
     <button class="chip" data-panel="videos">Vídeos</button>
     <button class="chip" data-panel="casa">Casa</button>
+    <button class="chip" id="hablar" hidden>Hablar</button>
     <form id="formulario" autocomplete="off">
       <input id="entrada" placeholder="Escribe aquí…" aria-label="Pregunta para Prisma" inputmode="none" enterkeyhint="send">
       <button id="enviar" type="submit">Enviar</button>
@@ -347,6 +348,7 @@ const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto"
 const REPOSO_TRAS = 90_000;      // ms sin usarlo hasta la pantalla de reposo
 let ocupado = false, ultimoUso = Date.now(), finHablar = 0, ha = "";
 let modo = null, modoColor = null;   // «modo malvado»: el marco y las luces cambian de color
+let micApagado = false;              // interruptor de silencio: el ReSpeaker desaparece
 addEventListener("prisma-retratos", e => {          // el modo también cambia al cambiar de perfil
   if ((e.detail.modo || null) !== modo) { modo = e.detail.modo || null; modoColor = e.detail.modo_color || null;
     pon(document.body.dataset.estado || "reposo"); }
@@ -356,8 +358,8 @@ function pon(estado) {
   document.body.dataset.estado = estado;
   const c = getComputedStyle(document.documentElement).getPropertyValue("--" + (estado === "buscando" ? "pensando" : estado));
   document.documentElement.style.setProperty("--estado", modoColor || c.trim() || "var(--reposo)");
-  $("#estado-txt").textContent = modo && (estado === "reposo" || estado === "hablando")
-    ? "Modo " + modo : (ETIQUETA[estado] || "Prisma");
+  $("#estado-txt").textContent = micApagado && estado === "reposo" ? "Micrófono apagado"
+    : modo && (estado === "reposo" || estado === "hablando") ? "Modo " + modo : (ETIQUETA[estado] || "Prisma");
   window.avatar && window.avatar.estado(estado);
 }
 
@@ -394,6 +396,57 @@ function escribe(texto) {
   finHablar = Math.max(finHablar, Date.now()) + Math.max(900, texto.length * 66);
 }
 
+// Eventos de una respuesta: llegan de /api/preguntar (lo escrito) o de /api/eventos (lo hablado)
+let buscando = false;
+function manejaEvento(ev) {
+  if (ev.tipo === "estado") { pon(ev.estado); buscando = ev.estado === "buscando"; }
+  else if (ev.tipo === "video") { if (ev.cerrar) panel(null); else videos(ev.lista); }
+  else if (ev.tipo === "local") localEvento(ev);
+  else if (ev.tipo === "modo") { modo = ev.modo; modoColor = ev.color; pon(document.body.dataset.estado || "reposo"); }
+  else if (ev.tipo === "trozo") {
+    if (buscando && ev.texto === "Lo busco…") { $("#respuesta").textContent = "Lo busco…"; return; }
+    if ($("#respuesta").textContent === "Lo busco…") $("#respuesta").textContent = "";
+    escribe(ev.texto);
+  } else if (ev.tipo === "fin" && ev.texto) { pon("error"); escribe(ev.texto); }
+  else if (ev.tipo === "fin" && ev.accion === "musica" && !document.body.dataset.panel)
+    setTimeout(() => { if (!ocupado) panel("musica"); }, 2200);     // tras «Pongo…», enseña lo que suena
+}
+
+// La voz: lo que se oye y se dice llega por aquí (y el nivel para mover la boca del retrato)
+function escuchaVoz() {
+  const es = new EventSource("/api/eventos");
+  es.onmessage = m => {
+    const ev = JSON.parse(m.data);
+    if (ev.tipo === "nivel") {
+      if (window.avatar) window.avatar.nivel(ev.valor);
+      if (ev.valor > 0) finHablar = Math.max(finHablar, Date.now() + 700);
+    } else if (ev.tipo === "habla_fin") { finHablar = Date.now() + 400; if (window.avatar) window.avatar.nivel(0); }
+    else if (ev.tipo === "silencio") { micApagado = ev.silenciado; pon(document.body.dataset.estado || "reposo"); }
+    else if (ev.tipo === "atenua") atenuaReproductor(ev.si);
+    else if (ev.tipo === "voz") $("#hablar").hidden = !ev.lista;
+    else if (ev.origen === "voz") {
+      if (ev.tipo === "usuario") {
+        despierta(); panel(null); teclado(false);
+        $("#pregunta").textContent = ev.texto; $("#respuesta").textContent = ""; finHablar = 0; ocupado = true;
+      } else if (ev.tipo === "estado" && ev.estado === "escucha") { despierta(); pon("escucha"); }
+      else if (ev.tipo === "estado" && ev.estado === "reposo") { ocupado = false; pon("reposo"); }
+      else {
+        manejaEvento(ev);
+        if (ev.tipo === "fin") { ocupado = false; ultimoUso = Date.now(); if (!finHablar) finHablar = Date.now() + 1500; }
+      }
+    }
+  };
+  es.onerror = () => {};                      // EventSource se reconecta solo
+}
+
+// Mientras Prisma escucha o habla, el reproductor de la pantalla baja a la cuarta parte
+function atenuaReproductor(si) {
+  document.querySelectorAll("audio, video").forEach(m => {
+    if (si && m.dataset.volPrevio === undefined) { m.dataset.volPrevio = m.volume; m.volume = m.volume * 0.25; }
+    else if (!si && m.dataset.volPrevio !== undefined) { m.volume = +m.dataset.volPrevio; delete m.dataset.volPrevio; }
+  });
+}
+
 async function pregunta(texto) {
   texto = texto.trim();
   if (!texto || ocupado) return;
@@ -404,7 +457,7 @@ async function pregunta(texto) {
     const resp = await fetch("/api/preguntar", { method: "POST", headers: { "Content-Type": "application/json" },
                                                  body: JSON.stringify({ texto }) });
     const lector = resp.body.getReader(), dec = new TextDecoder();
-    let buf = "", buscando = false;
+    let buf = "";
     for (;;) {
       const { value, done } = await lector.read();
       if (done) break;
@@ -413,18 +466,7 @@ async function pregunta(texto) {
       while ((i = buf.indexOf("\n\n")) >= 0) {
         const linea = buf.slice(0, i); buf = buf.slice(i + 2);
         if (!linea.startsWith("data: ")) continue;
-        const ev = JSON.parse(linea.slice(6));
-        if (ev.tipo === "estado") { pon(ev.estado); buscando = ev.estado === "buscando"; }
-        else if (ev.tipo === "video") { if (ev.cerrar) panel(null); else videos(ev.lista); }
-        else if (ev.tipo === "local") localEvento(ev);
-        else if (ev.tipo === "modo") { modo = ev.modo; modoColor = ev.color; pon(document.body.dataset.estado || "reposo"); }
-        else if (ev.tipo === "trozo") {
-          if (buscando && ev.texto === "Lo busco…") { $("#respuesta").textContent = "Lo busco…"; continue; }
-          if ($("#respuesta").textContent === "Lo busco…") $("#respuesta").textContent = "";
-          escribe(ev.texto);
-        } else if (ev.tipo === "fin" && ev.texto) { pon("error"); escribe(ev.texto); }
-        else if (ev.tipo === "fin" && ev.accion === "musica" && !document.body.dataset.panel)
-          setTimeout(() => { if (!ocupado) panel("musica"); }, 2200);     // tras «Pongo…», enseña lo que suena
+        manejaEvento(JSON.parse(linea.slice(6)));
       }
     }
   } catch (e) {
@@ -445,6 +487,8 @@ async function espera() {
         if (e.nombre) $("#respuesta").textContent = `Hola, ${e.nombre}. Pregúntame la hora, el tiempo o las noticias, pon música o charla conmigo.`;
         ha = e.home_assistant || "";
         if (e.modo) { modo = e.modo; modoColor = e.modo_color; pon(document.body.dataset.estado || "reposo"); }
+        if (e.voz) { $("#hablar").hidden = !e.voz.lista; micApagado = !!e.voz.silenciado; }
+        escuchaVoz();
         return;
       }
       $("#arranque-txt").textContent = "Cargando el modelo de lenguaje…";
@@ -458,6 +502,7 @@ document.querySelectorAll(".chip[data-panel]").forEach(b => b.addEventListener("
   panel(document.body.dataset.panel === b.dataset.panel ? null : b.dataset.panel)));
 document.querySelectorAll("[data-cierra]").forEach(b => b.addEventListener("click", () => panel(null)));
 $("#formulario").addEventListener("submit", e => { e.preventDefault(); pregunta($("#entrada").value); });
+$("#hablar").addEventListener("click", () => { despierta(); fetch("/api/escucha", { method: "POST" }); });
 ["pointerdown", "keydown"].forEach(t => addEventListener(t, despierta));
 addEventListener("mousemove", () => document.body.classList.add("raton"), { once: true });
 $("#entrada").addEventListener("focus", () => { if (!ocupado && !finHablar) pon("escucha"); teclado(true); });
