@@ -4,6 +4,7 @@
   2. tiempo    Open-Meteo                                   (≈0,5 s, datos reales)
   3. fútbol    football-data.org                            (≈1 s, datos reales)
   4. noticias  titulares RSS de los periódicos elegidos     (≈0,5 s, tal cual)
+     casa      Home Assistant: luces, persianas, calefacción (≈0,5 s, lo entiende su Assist)
      local     música y vídeos de la Pi o de un USB         (al instante)
      vídeo     YouTube en la pantalla: «pon un vídeo de…»   (≈1 s)
      música    órdenes a Spotify: pon…, pausa, siguiente…   (≈0,5 s)
@@ -19,7 +20,7 @@ Además:
 import difflib, re
 from .config import CONFIG
 from .texto import normaliza
-from .fuentes import reloj, tiempo, futbol, noticias, musica, video, local
+from .fuentes import reloj, tiempo, futbol, noticias, musica, video, local, casa
 
 # Pide buscar explícitamente
 _PIDE_BUSCAR = re.compile(r"^(?:oye[, ]+)?(?:prisma[, ]+)?(?:busca(?:me)?|buscar|mira|consulta|averigua)\b"
@@ -94,15 +95,18 @@ def _decide(texto):
     s = _seguimiento(texto)
     if s:
         return s
+    c = casa.entiende(texto)                   # antes que la música: «pon la calefacción a 21» no es Spotify
+    if c:
+        return "casa", c
     mu = musica.entiende(texto)
     lo = local.entiende(texto, mu)
     if lo:
         return "local", lo
-    if mu and mu[0] == "pon" and not musica.configurado():     # sin Spotify: «pon X» busca en la Pi
-        return "local", ("pon_musica", mu[1][0])
-    v = video.entiende(texto)
+    v = video.entiende(texto)                  # antes que «pon X» sin Spotify: «pon un vídeo de…» es YouTube
     if v:
         return "video", v
+    if mu and mu[0] == "pon" and not musica.configurado():     # sin Spotify: «pon X» busca en la Pi
+        return "local", ("pon_musica", mu[1][0])
     mu = musica.entiende(texto)
     if mu:
         return "musica", mu
@@ -135,4 +139,6 @@ def responde_fuente(accion, datos):
         return noticias.responde(datos)
     if accion == "musica":
         return musica.responde(*datos)
+    if accion == "casa":
+        return casa.responde(datos)
     raise ValueError(accion)

@@ -1,4 +1,8 @@
 # Changelog
+## v0.10.10
+- **Home Assistant por voz** (`nucleo/fuentes/casa.py`): las frases para la casa («enciende la luz del salón», «pon la calefacción a 21», «¿qué temperatura hay en la cocina?») van a Assist de Home Assistant (`/api/conversation/process`) y Prisma lee su respuesta. Token en `nucleo.json` (ver `17_raspberry.md`).
+- Enrutador: «pon un vídeo de…» ya va a YouTube también sin Spotify configurado (antes lo buscaba en la música de la Pi).
+
 ## v0.10.9
 - **Modo malvado** (`nucleo/personalidad.py`): «Ordenador, modo malvado» / «modo normal». Frases fijas de entrada y salida, instrucciones extra para el modelo, coletillas en hora, tiempo y fútbol, y marco y luces en rojo en la pantalla. Se pueden añadir modos en `~/.config/prisma/modos.json`.
 - **Modo pirata** (luces ámbar) y **un modo por perfil** (`modos_por_perfil` en `nucleo.json`): al pasar al retrato de un perfil, Prisma se pone en su modo.

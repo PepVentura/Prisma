@@ -16,7 +16,9 @@ CONFIG = {
     "equipo": "Real Sociedad",               # para «¿cómo quedó la Real?» o «¿cuándo juega?»
     "futbol_liga": "PD",                     # LaLiga en football-data.org
     "spotify_dispositivo": "Prisma",        # nombre del altavoz de raspotify en Spotify Connect
-    "home_assistant": "http://homeassistant.local:8123",   # botón «Casa» de la pantalla
+    "home_assistant": "http://homeassistant.local:8123",   # botón «Casa» de la pantalla y órdenes por voz
+    "home_assistant_token": "",              # token de larga duración de HA (ponlo en nucleo.json): órdenes por voz
+    "home_assistant_agente": "",             # agente de Assist; vacío = el de Home Assistant
     "futbol_clave": "",                      # clave gratuita de football-data.org (ponla en nucleo.json)
     # Periódicos para «noticias»: el primero es el de por defecto. El RSS se descubre solo
     # (--configurar-noticias); si no lo encuentra, se puede poner a mano con "rss".
