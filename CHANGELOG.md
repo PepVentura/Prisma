@@ -1,5 +1,9 @@
 # Changelog
+## v0.10.8
+- **Palabra de activación «Ordenador»** (`software/palabra_clave/`, `docs/19_palabra_activacion.md`): grabación de muestras reales con el ReSpeaker (`graba_muestras.py`), muestras sintéticas con las voces en español de Piper (`genera_sinteticas.py`), datos de fondo (`datos_fondo.py`), cuaderno de Google Colab que entrena el modelo de openWakeWord (`entrena_ordenador.ipynb`) y prueba en la Pi (`prueba_deteccion.py`). Cadena completa probada con datos de prueba; falta la primera ejecución real en Colab.
+
 ## v0.10.7
+- **Nueva pieza `placa_encendido_v0_1.stl`:** la placa del pulsador de encendido trasero no existía (solo sus 2 resaltes). Comprobada sin interferencias con el cuerpo de la capucha.
 - Botones: los de volumen son de 12 × 12 (dos patillas en diagonal). **Corregido un riesgo:** ya no se propone llevar el otro polo del SS12D00 a GPIO13, porque al silenciar queda a 5 V y dañaría la Pi; el silencio se detecta porque el ReSpeaker desaparece del USB.
 
 ## v0.10.6
